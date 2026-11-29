@@ -2,6 +2,12 @@
 
 Apply this file from the start of every task in this repository. Read it before changing code, then inspect the current files, Git status, and latest main commit. Follow relevant instructions in subdirectories. Preserve unrelated work. If a requirement conflicts with platform rules or an explicit user decision, surface the conflict before taking the affected action.
 
+## Before every task
+
+- Load **Dwellune Quality System** (`dwellune-quality-system`) before planning, implementing, or reviewing any Dwellune task. Read its `SKILL.md` first and open the bundled references relevant to the task.
+- Use the skill to define observable acceptance criteria and choose the appropriate verification checks. Apply the repository rules and the current request when deciding scope and release authorization.
+- If the skill is unavailable, report that limitation and follow this file for work you can verify. Hold release if any required check is blocked.
+
 ## Work and release
 
 - Work on `main`. Do not create branches, pull requests, or preview commits. Use local working changes for previews and reviews.
