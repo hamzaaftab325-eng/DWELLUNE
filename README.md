@@ -15,11 +15,12 @@ Import `assets/fonts.css`, `tokens.css`, and `components.css` in that order from
 | Editorial display | Newsreader |
 | Prices, forms, actions, admin | Instrument Sans |
 | Brand surfaces | Warm cream and soft white |
-| Primary actions | Deep olive with soft white text |
+| Primary actions | Antique gold with soft white text |
 | Functional text | Soft black or muted brown |
-| Decoration | Antique gold, leaf olive, and warm sand |
+| Highlights | Accent yellow and pale yellow surfaces |
+| Decoration | Leaf olive and warm sand |
 
-Use the full lockup on light surfaces at sizes where the tagline remains readable. Leave clear space of at least one capital D around it. Keep antique gold and sand accents decorative. Use the control border token for input boundaries. Errors and stock states include visible text.
+Use the full lockup on light surfaces at sizes where the tagline remains readable. Leave clear space of at least one capital D around it. Use antique gold for buttons, links, and focus. Pair yellow highlight surfaces with dark text. Keep sand accents decorative. Use the control border token for input boundaries. Errors and stock states include visible text.
 
 ## Scope
 
