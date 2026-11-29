@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en-PK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Dwellune brand, type, colors and shop components.">
+  <title>Dwellune Design System</title>
+  <link rel="stylesheet" href="assets/fonts.css">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="components.css">
+  <link rel="stylesheet" href="preview.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a href="#main" aria-label="Dwellune design system"><img src="assets/dwellune.svg" width="941" height="400" alt="Dwellune"></a>
+      <nav aria-label="Sections"><a href="#palette">Color</a><a href="#type">Type</a><a href="#components">Components</a></nav>
+    </div>
+  </header>
+  <main class="wrap" id="main">
+    <section class="intro">
+      <div><h1>Dwellune Design System</h1><p>Warm lighting, indoor plants, and decorative objects for Pakistani homes.</p><a class="button" href="#components">Explore components</a></div>
+      <div class="brand-panel"><img src="assets/dwellune.svg" width="941" height="400" alt="Dwellune — The Details That Make a Home"></div>
+    </section>
+    <section class="chapter" id="palette" aria-labelledby="palette-title">
+      <h2 id="palette-title">Color</h2>
+      <ul class="palette">
+        <li><span class="swatch cream"></span><b>Warm cream</b><code>#FAF7EF</code><small>Page surfaces</small></li>
+        <li><span class="swatch white"></span><b>Soft white</b><code>#FFFEFB</code><small>Cards and fields</small></li>
+        <li><span class="swatch ink"></span><b>Soft black</b><code>#171717</code><small>Text and tagline</small></li>
+        <li><span class="swatch olive"></span><b>Deep olive</b><code>#334522</code><small>Primary actions</small></li>
+        <li><span class="swatch leaf"></span><b>Leaf olive</b><code>#748555</code><small>Botanical accents</small></li>
+        <li><span class="swatch gold"></span><b>Antique gold</b><code>#8F6D31</code><small>Brand accents</small></li>
+        <li><span class="swatch sand"></span><b>Warm sand</b><code>#BCAB8A</code><small>Decorative trim</small></li>
+      </ul>
+    </section>
+    <section class="chapter" id="type" aria-labelledby="type-title">
+      <h2 id="type-title">Typography</h2>
+      <div class="columns">
+        <article class="sample"><p class="spec-label">Newsreader / Editorial headings</p><p class="display-sample">The Details That Make a Home</p></article>
+        <article class="sample"><p class="spec-label">Instrument Sans / Shopping and admin</p><p class="ui-sample">Amber Table Lamp</p><p>Warm light for your favourite corner.</p><p class="price">PKR 4,500</p></article>
+      </div>
+    </section>
+    <section class="chapter" id="components" aria-labelledby="components-title">
+      <h2 id="components-title">Shop components</h2>
+      <div class="columns">
+        <article class="sample stack">
+          <h3>Actions and fields</h3>
+          <div class="actions"><a class="button" href="#sample-product">View sample lamp</a><a class="button button--secondary" href="#palette">View palette</a><button class="button" disabled>Sold out</button></div>
+          <div class="field"><label for="city">Delivery city</label><input id="city" placeholder="Enter your city" aria-describedby="city-help"><small id="city-help">Delivery options depend on the destination.</small></div>
+          <div class="field"><label for="postal">Postal code</label><input id="postal" inputmode="numeric" aria-invalid="true" aria-describedby="postal-error"><small id="postal-error">Enter a valid 5-digit postal code.</small></div>
+        </article>
+        <article class="sample stack" id="sample-product">
+          <h3>Product card and feedback</h3>
+          <div class="product"><div><span class="badge">In stock</span></div><h3>Amber Table Lamp</h3><p>Warm light for your favourite corner.</p><p class="price">PKR 4,500</p><button id="demo-cart" class="button" type="button">Add to demo cart</button></div>
+          <p id="cart-result" class="notice" role="status">Demo cart is empty.</p>
+          <p class="notice notice--error">This plant is unavailable for the selected delivery city.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap footer">Dwellune · The Details That Make a Home</footer>
+  <script src="preview.js" defer></script>
+</body>
+</html>

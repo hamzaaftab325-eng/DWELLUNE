@@ -1,0 +1,34 @@
+:root {
+  color-scheme: light;
+  --cream: #faf7ef;
+  --white: #fffefb;
+  --ink: #171717;
+  --muted: #5d574c;
+  --olive: #334522;
+  --olive-hover: #26351a;
+  --leaf: #748555;
+  --gold: #8f6d31;
+  --sand: #bcab8a;
+  --line: #e3d9c8;
+  --control-line: #85765f;
+  --error: #a12b25;
+  --error-surface: #fff1ed;
+  --success-surface: #eef2e7;
+  --font-display: "Newsreader", Georgia, serif;
+  --font-ui: "Instrument Sans", system-ui, sans-serif;
+  --text-small: .875rem;
+  --text-body: 1rem;
+  --text-title: clamp(2rem, 4vw, 3.25rem);
+  --text-hero: clamp(3rem, 7vw, 5.625rem);
+  --space-1: .25rem;
+  --space-2: .5rem;
+  --space-3: .75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --radius: .375rem;
+  --control-size: 2.75rem;
+  --content-width: 72rem;
+}
