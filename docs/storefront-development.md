@@ -27,4 +27,20 @@ The app uses the existing root design tokens, the approved SVG, and local font f
 
 The foundation is marked noindex. Its response headers include embedding restrictions, nosniff, a referrer policy, disabled unused browser permissions, and a baseline Content Security Policy. Apply and test a script policy when the production integration set is defined. Keep service credentials in Cloudflare secret bindings when those services are introduced.
 
+## Shared components
+
+The root `tokens.css` supplies the same brand values to the design preview and the app. Keep reusable controls in `storefront/components/ui/` and page composition in the relevant storefront or owner layout.
+
+| Components | Usage |
+| --- | --- |
+| `Container`, `Stack` | Use Container for content width and Stack for vertical spacing. |
+| `Button`, `ActionLink` | Use Button for actions and ActionLink for navigation. Reserve the primary variant for the main action. Use the loading state for pending actions. |
+| `Field`, `Input`, `Select` | Use stable IDs, visible labels, hints, and errors. The controls associate hints and errors with the field for assistive technology. |
+| `Badge`, `Alert`, `Skeleton`, `EmptyState` | Use badges for short labels, alerts for messages, skeletons for pending content, and empty states when results are absent. Announce dynamic messages with the Alert announcement option. |
+| `Dialog`, `Drawer` | Use the shared overlay for modal tasks or mobile navigation. Provide a specific title and trigger label. |
+
+From `storefront/`, run `DWELLUNE_UI_WORKBENCH=1 npm run dev:next` and open [the component preview](http://127.0.0.1:3000/ui-preview) or [the owner workspace preview](http://127.0.0.1:3000/ui-preview/owner). Both routes require the opt-in flag and a loopback host. Leave the flag unset on deployed environments. These screens show controls and empty states without sample products or orders.
+
+GSAP runs overlay transitions on demand. Lenis enhances wheel scrolling on the storefront for fine pointers. Keyboard and anchor navigation use the browser, and reduced-motion visitors retain native behavior.
+
 The Phase 1 GitHub release uses Cloudflare's `[CF-Pages-Skip]` commit prefix so the existing Pages project skips this deployment. Before a later push that triggers Pages, confirm that it publishes only the static design preview, or disable automatic deployments for that project. Configure the storefront as a Workers project based in `storefront/` and verify the deployed revision after an authorized release.

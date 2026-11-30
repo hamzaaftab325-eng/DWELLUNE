@@ -8,7 +8,7 @@ export default defineConfig([
   javascript.configs.recommended,
   typescript.configs.recommended,
   {
-    files: ["app/**/*.{ts,tsx}"],
+    files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"],
     extends: [next.configs["core-web-vitals"], reactHooks.configs.flat.recommended],
   },
   globalIgnores([".cloudflare/**", ".next/**", ".vinext/**", "dist/**", "next-env.d.ts"]),

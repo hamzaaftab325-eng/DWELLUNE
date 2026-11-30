@@ -1,0 +1,66 @@
+html:has(.dwl-overlay[open]) {
+  overflow: hidden;
+}
+
+.dwl-overlay {
+  position: fixed;
+  inset: 0;
+  inline-size: min(30rem, calc(100% - 2 * var(--space-4)));
+  max-inline-size: none;
+  max-block-size: calc(100dvb - 2 * var(--space-4));
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--ink);
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.dwl-overlay::backdrop {
+  background: color-mix(in srgb, var(--ink, CanvasText) 45%, transparent);
+}
+
+.dwl-overlay[data-side] {
+  inline-size: min(26rem, 100%);
+  max-block-size: 100dvb;
+  block-size: 100dvb;
+  border: 0;
+  border-radius: 0;
+}
+
+.dwl-overlay[data-side="start"] {
+  inset-inline-end: auto;
+  border-inline-end: 1px solid var(--line);
+}
+
+.dwl-overlay[data-side="end"] {
+  inset-inline-start: auto;
+  border-inline-start: 1px solid var(--line);
+}
+
+.dwl-overlay__panel {
+  min-block-size: 100%;
+  padding: clamp(var(--space-5), 4vw, var(--space-7));
+  overflow-wrap: anywhere;
+}
+
+.dwl-overlay__header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: start;
+  margin-block-end: var(--space-4);
+}
+
+.dwl-overlay__title {
+  align-self: center;
+  margin: 0;
+  font: 500 clamp(1.5rem, 4vw, 2rem) / 1.1 var(--font-display);
+}
+
+.dwl-overlay__description {
+  margin: 0 0 var(--space-5);
+  color: var(--muted);
+}
