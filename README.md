@@ -25,3 +25,7 @@ Use the full lockup on light surfaces at sizes where the tagline remains readabl
 ## Scope
 
 The preview covers color roles, typography, button and field states, product information, and shopping feedback. It is the reference for the first Next.js storefront screens. The checkout, inventory, and order workflows belong to the application build.
+
+## Development
+
+See the [storefront development guide](docs/storefront-development.md) for setup, security checks, and local previews.

@@ -1,0 +1,74 @@
+@import "tailwindcss" source(none);
+@source "./";
+
+@layer base {
+  body {
+    margin: 0;
+    background: var(--cream);
+    color: var(--ink);
+    font: var(--text-body)/1.6 var(--font-ui);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--gold-hover);
+    outline-offset: 4px;
+  }
+}
+
+.skip-link {
+  position: absolute;
+  z-index: 1;
+  inset: var(--space-4) auto auto var(--space-4);
+  transform: translateY(-200%);
+  padding: var(--space-2) var(--space-4);
+  background: var(--white);
+  color: var(--gold-hover);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.foundation {
+  padding: var(--space-5);
+}
+
+.foundation-panel {
+  max-width: 44rem;
+  padding: clamp(var(--space-5), 6vw, var(--space-8));
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--white);
+  text-align: center;
+}
+
+.brand-logo {
+  display: block;
+  width: min(100%, 24rem);
+  height: auto;
+  margin: 0 auto var(--space-6);
+}
+
+.display-heading {
+  margin: 0;
+  font: 500 var(--text-title)/1.04 var(--font-display);
+  text-wrap: balance;
+}
+
+.supporting-copy {
+  max-width: 34ch;
+  margin: var(--space-4) auto 0;
+  color: var(--muted);
+}
+
+.return-link {
+  display: inline-grid;
+  min-height: var(--control-size);
+  place-items: center;
+  margin-top: var(--space-5);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--gold);
+  color: var(--white);
+  font-weight: 600;
+}

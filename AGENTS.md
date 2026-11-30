@@ -35,6 +35,7 @@ Apply this file from the start of every task in this repository. Read it before 
 
 1. Define observable acceptance criteria for the task before implementation.
 2. Build the change and preview it locally. For UI changes, review actual screens on mobile and desktop, including keyboard navigation and changed states.
-3. Run the relevant lint, type checks, build, and functional tests that exist for the project. Exercise the normal user flow and meaningful edge cases. Review the diff for scope, secrets, and accidental files.
-4. Compare the result with the acceptance criteria. Fix any issue that prevents a 10/10 outcome, then rerun affected checks and review the final diff. Repeat until the criteria pass.
-5. Treat 10/10 as an evidence standard. Never claim an unrun or failed check passed. If a required check remains blocked, report the blocker and hold the production push.
+3. Before final verification, clean up the code you changed. Use descriptive names, straightforward control flow, and established project patterns. Remove unused imports, dead paths, debug logging, temporary test routes, placeholder code, and generated files introduced during the task. Preserve unrelated work.
+4. Run the relevant lint, type checks, build, and functional tests that exist for the project. Exercise the normal user flow and meaningful edge cases. Review the diff for scope, secrets, and accidental files.
+5. Compare the result with the acceptance criteria. Fix any issue that prevents a 10/10 outcome, then rerun affected checks and review the final diff. Repeat until the criteria pass.
+6. Treat 10/10 as an evidence standard. Never claim an unrun or failed check passed. If a required check remains blocked, report the blocker and hold the production push.
