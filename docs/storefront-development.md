@@ -19,7 +19,7 @@ npm run build
 npm run start -- --host 127.0.0.1
 ```
 
-`npm run dev -- --host 127.0.0.1` runs the Workers development preview. The foundation screen needs no service credentials. `npm audit` checks the resolved dependency tree against the registry's known advisories.
+`npm run dev -- --host 127.0.0.1` runs the Workers development preview. The homepage and category navigation render without service credentials. Catalog routes require the configured Supabase bindings and migrations. `npm audit` checks the resolved dependency tree against the registry's known advisories.
 
 The Workers build follows Cloudflare's vinext scaffold, including its release-candidate tooling. ESLint uses the Next.js and React Hooks plugins directly. TypeScript stays within the installed parser's supported range. The lockfile includes a scoped `fflate` security override for the `satori` dependency. Recheck the override when upgrading the adapter.
 
@@ -43,6 +43,10 @@ From `storefront/`, run `DWELLUNE_UI_WORKBENCH=1 npm run dev:next` and open [the
 
 GSAP runs overlay transitions on demand. Lenis enhances wheel scrolling on the storefront for fine pointers. Keyboard and anchor navigation use the browser, and reduced-motion visitors retain native behavior.
 
-See the [Supabase catalog foundation](supabase-phase-3.md) for local database setup, roles and the catalog read API.
+See the [Supabase catalog foundation](supabase-phase-3.md) for local database setup, roles and the catalog read API. Apply the Phase 4 public listing migration before deploying the storefront. Run `supabase/tests/phase4_catalog_listing.sql` against a disposable database with `psql -v ON_ERROR_STOP=1`. The verification inserts fixtures inside a rolled-back transaction.
+
+`/collections` and its category pages list approved products only. Product and sitemap images use same-origin `/catalog-media/` URLs. The Worker authorizes each image through the guest Storage policy and streams the bytes from the private bucket. The homepage photography illustrates categories. Catalog products and their images come from Supabase.
+
+The storefront sends `noindex` on its current Workers address. The canonical origin configured in `storefront/lib/storefront-seo.ts` must match the selected public storefront URL before indexing gets enabled.
 
 The Phase 1 GitHub release uses Cloudflare's `[CF-Pages-Skip]` commit prefix so the existing Pages project skips this deployment. Before a later push that triggers Pages, confirm that it publishes only the static design preview, or disable automatic deployments for that project. Configure the storefront as a Workers project based in `storefront/` and verify the deployed revision after an authorized release.

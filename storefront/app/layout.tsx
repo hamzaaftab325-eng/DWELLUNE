@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { isStorefrontIndexable, storefrontOrigin } from "@/lib/storefront-seo";
 import "./fonts.css";
 import "../../tokens.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Dwellune | The Details That Make a Home",
+  metadataBase: new URL(storefrontOrigin),
+  title: { default: "Dwellune | The Details That Make a Home", template: "%s | Dwellune" },
   description: "Lighting, indoor plants and décor for Pakistani homes.",
-  robots: { index: false, follow: false },
+  robots: { index: isStorefrontIndexable(), follow: isStorefrontIndexable() },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
