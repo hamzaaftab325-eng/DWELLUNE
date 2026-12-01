@@ -43,4 +43,6 @@ From `storefront/`, run `DWELLUNE_UI_WORKBENCH=1 npm run dev:next` and open [the
 
 GSAP runs overlay transitions on demand. Lenis enhances wheel scrolling on the storefront for fine pointers. Keyboard and anchor navigation use the browser, and reduced-motion visitors retain native behavior.
 
+See the [Supabase catalog foundation](supabase-phase-3.md) for local database setup, roles and the catalog read API.
+
 The Phase 1 GitHub release uses Cloudflare's `[CF-Pages-Skip]` commit prefix so the existing Pages project skips this deployment. Before a later push that triggers Pages, confirm that it publishes only the static design preview, or disable automatic deployments for that project. Configure the storefront as a Workers project based in `storefront/` and verify the deployed revision after an authorized release.
