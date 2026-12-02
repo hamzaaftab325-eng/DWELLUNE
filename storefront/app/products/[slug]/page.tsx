@@ -5,6 +5,7 @@ import { cache } from "react";
 import { StorefrontShell } from "@/components/storefront/storefront-shell";
 import { ActionLink, Container } from "@/components/ui/ui";
 import { getCatalogPageProduct, type CatalogProduct } from "@/lib/catalog";
+import { isCheckoutEnabled } from "@/lib/checkout-config";
 import { getStorefrontCategory } from "@/lib/storefront-categories";
 import { getStorefrontUrl, isStorefrontIndexable } from "@/lib/storefront-seo";
 import { ProductGallery, ProductOptions } from "./product-controls";
@@ -99,7 +100,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const specifications = Object.entries(product.specifications);
 
   return (
-    <StorefrontShell>
+    <StorefrontShell showCart={isCheckoutEnabled()}>
       <main id="main" tabIndex={-1} className={styles.page}>
         <Container>
           <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
@@ -120,7 +121,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
             </div>
 
             <div className={styles.summary}>
-              <ProductOptions key={product.slug} variants={product.variants} />
+              <ProductOptions key={product.slug} variants={product.variants} orderingEnabled={isCheckoutEnabled()} />
               <p className={styles.description}>{product.description}</p>
               {specifications.length > 0 && (
                 <section className={styles.specifications} aria-labelledby="product-specifications">

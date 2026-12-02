@@ -50,3 +50,17 @@ See the [Supabase catalog foundation](supabase-phase-3.md) for local database se
 The storefront sends `noindex` on its current Workers address. The canonical origin configured in `storefront/lib/storefront-seo.ts` must match the selected public storefront URL before indexing gets enabled.
 
 The Phase 1 GitHub release uses Cloudflare's `[CF-Pages-Skip]` commit prefix so the existing Pages project skips this deployment. Before a later push that triggers Pages, confirm that it publishes only the static design preview, or disable automatic deployments for that project. Configure the storefront as a Workers project based in `storefront/` and verify the deployed revision after an authorized release.
+
+## Phase 5 cash-on-delivery checkout
+
+Cart and checkout use /cart and /checkout. The browser persists SKU and quantity only. The server quotes prices and delivery in PKR and then confirms the same total, saves the order snapshot, and updates stock in one database transaction. A retry from the same checkout page reuses the same request ID. The /owner route shows recent orders to authenticated store owners.
+
+For isolated testing, apply the Phase 5 migrations to a disposable Supabase database. Configure the existing Supabase bindings plus a server-only SUPABASE_SECRET_KEY and set DWELLUNE_CHECKOUT_ENABLED=true in the local environment. Use isolated products, stock, owner accounts and delivery rules. Checkout rejects an inactive or unlisted city.
+
+Real ordering defaults to disabled. Configure a published product, stock, and verified city coverage and fees before opening checkout. Keep the Supabase secret in the Worker secret binding, outside the repository and all browser bundles.
+
+## Vercel deployment
+
+Import DWELLUNE with storefront as the Root Directory and keep source files outside that directory available so Next.js can load the shared tokens.css. Use the Next.js preset and Node.js 26.x. The project configuration runs the native Next.js build on Vercel. Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY for the catalog and owner sign-in. Enable Vercel system environment variables so metadata uses the project's production URL.
+
+Leave DWELLUNE_CHECKOUT_ENABLED unset until orders are ready. Set SUPABASE_SECRET_KEY only as a server-side secret when enabling checkout.

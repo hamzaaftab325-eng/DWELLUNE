@@ -35,13 +35,14 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
+    "build:next": "next build",
     "start": "vite preview",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "dev:next": "next dev --hostname 127.0.0.1"
   },
   "engines": {
-    "node": "26.13.1",
+    "node": "26.x",
     "npm": "12.2.3"
   },
   "overrides": {

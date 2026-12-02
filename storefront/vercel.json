@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "installCommand": "npx --yes npm@12.2.3 ci --strict-peer-deps",
+  "buildCommand": "npm run build:next"
+}

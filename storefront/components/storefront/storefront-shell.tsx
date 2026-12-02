@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { CartLink } from "@/components/commerce/cart-add";
 import { Container } from "@/components/ui/ui";
 import { Drawer } from "@/components/ui/overlay";
 import { categories } from "@/lib/storefront-categories";
@@ -11,12 +12,14 @@ type NavigationProps = {
   label: string;
   className?: string;
   currentCategory?: string;
+  showShopAll?: boolean;
 };
 
-function StoreNavigation({ label, className, currentCategory }: NavigationProps) {
+function StoreNavigation({ label, className, currentCategory, showShopAll }: NavigationProps) {
   return (
     <nav aria-label={label} className={className}>
       <ul className="store-nav-list">
+        {showShopAll && <li><Link href="/collections">Shop all</Link></li>}
         {categories.map(({ slug, name }) => (
           <li key={slug}>
             <Link href={`/collections/${slug}`} aria-current={currentCategory === slug ? "page" : undefined}>
@@ -32,9 +35,11 @@ function StoreNavigation({ label, className, currentCategory }: NavigationProps)
 export function StorefrontShell({
   children,
   currentCategory,
+  showCart = false,
 }: {
   children: ReactNode;
   currentCategory?: string;
+  showCart?: boolean;
 }) {
   return (
     <div className="storefront-shell">
@@ -47,9 +52,10 @@ export function StorefrontShell({
           </Link>
           <StoreNavigation label="Main navigation" className="store-desktop-nav" currentCategory={currentCategory} />
           <Link className="store-shop-link" href="/collections">Shop all <span aria-hidden="true">→</span></Link>
+          {showCart && <CartLink className="store-cart-link" />}
           <div className="store-mobile-nav">
             <Drawer title="Navigation" triggerLabel="Menu" closeOnLink>
-              <StoreNavigation label="Main navigation" currentCategory={currentCategory} />
+              <StoreNavigation label="Main navigation" currentCategory={currentCategory} showShopAll />
             </Drawer>
           </div>
         </Container>

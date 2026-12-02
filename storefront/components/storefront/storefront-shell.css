@@ -47,7 +47,8 @@
 }
 
 .store-nav-list a,
-.store-shop-link {
+.store-shop-link,
+.store-cart-link {
   display: inline-flex;
   min-block-size: var(--control-size);
   align-items: center;
@@ -58,7 +59,8 @@
 
 .store-nav-list a:hover,
 .store-nav-list a[aria-current],
-.store-shop-link:hover {
+.store-shop-link:hover,
+.store-cart-link:hover {
   text-decoration: underline;
 }
 
@@ -108,5 +110,16 @@
 
   .store-footer .store-nav-list {
     column-gap: var(--space-4);
+  }
+}
+
+
+@media (width < 24rem) {
+  .store-header-inner:has(.store-cart-link) .store-shop-link {
+    display: none;
+  }
+
+  .store-cart-link {
+    margin-inline-start: auto;
   }
 }

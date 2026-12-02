@@ -1,3 +1,4 @@
+import { isCheckoutEnabled } from "@/lib/checkout-config";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -135,7 +136,7 @@ export async function CollectionPage({ params, category }: { params: CollectionS
   const lastPage = result.kind === "found" ? Math.min(pageLimit, Math.ceil(result.total / result.pageSize)) : 0;
 
   return (
-    <StorefrontShell currentCategory={category?.slug}>
+    <StorefrontShell showCart={isCheckoutEnabled()} currentCategory={category?.slug}>
       <main id="main" tabIndex={-1} className="collection-page">
         <Container>
           <nav aria-label="Breadcrumb" className="collection-breadcrumb">

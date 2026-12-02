@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AddToCart } from "@/components/commerce/cart-add";
 import type { CatalogProduct } from "@/lib/catalog";
 import { formatPkr } from "@/lib/price";
 import styles from "./product.module.css";
@@ -8,7 +9,7 @@ import styles from "./product.module.css";
 type ProductVariant = CatalogProduct["variants"][number];
 type ProductMedia = CatalogProduct["media"];
 
-export function ProductOptions({ variants }: { variants: ProductVariant[] }) {
+export function ProductOptions({ variants, orderingEnabled }: { variants: ProductVariant[]; orderingEnabled: boolean }) {
   const [selectedSku, setSelectedSku] = useState(() => {
     const inStock = variants.filter((variant) => variant.inStock);
     const options = inStock.length > 0 ? inStock : variants;
@@ -53,6 +54,7 @@ export function ProductOptions({ variants }: { variants: ProductVariant[] }) {
         </strong>
         <span>SKU {selectedVariant.sku}</span>
       </p>
+      {orderingEnabled && <AddToCart key={selectedVariant.sku} sku={selectedVariant.sku} disabled={!selectedVariant.inStock} />}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { isCheckoutEnabled } from "@/lib/checkout-config";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ProductCard } from "@/components/storefront/product-card";
@@ -19,7 +20,7 @@ export default async function Home() {
   const featured = catalog.kind === "found" ? catalog.products.slice(0, 4) : [];
 
   return (
-    <StorefrontShell>
+    <StorefrontShell showCart={isCheckoutEnabled()}>
       <main id="main" tabIndex={-1} className="store-home">
         <section className="home-hero" aria-labelledby="home-title">
           <picture className="home-hero-image">

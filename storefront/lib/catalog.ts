@@ -1,4 +1,5 @@
 import "server-only";
+import { getSupabaseOrigin } from "./supabase-origin";
 
 type CatalogVariant = {
   sku: string;
@@ -186,33 +187,16 @@ function parseProduct(value: unknown, expectedSlug: string): Omit<CatalogProduct
 }
 
 function getSupabaseConfig(): SupabaseConfig | null {
-  const baseUrl = process.env.SUPABASE_URL?.trim();
+  const origin = getSupabaseOrigin();
   const key = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
-  if (!baseUrl || !key || !/^sb_publishable_[a-zA-Z0-9_-]+$/.test(key)) return null;
-
-  let endpoint: URL;
-  try {
-    endpoint = new URL(baseUrl);
-  } catch {
-    return null;
-  }
-
-  const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname);
-  if (
-    (endpoint.protocol !== "https:" && !(endpoint.protocol === "http:" && loopback))
-    || endpoint.pathname !== "/"
-    || endpoint.username
-    || endpoint.password
-    || endpoint.search
-    || endpoint.hash
-  ) return null;
+  if (!origin || !key || !/^sb_publishable_[a-zA-Z0-9_-]+$/.test(key)) return null;
 
   const headers = new Headers({
     apikey: key,
     Accept: "application/json",
     "Content-Type": "application/json",
   });
-  return { origin: endpoint.origin, headers };
+  return { origin, headers };
 }
 
 async function requestJson(

@@ -16,7 +16,13 @@ const nextConfig: NextConfig = {
         { key: "Content-Security-Policy", value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" },
         { key: "X-Robots-Tag", value: "noindex, nofollow" },
       ],
-    }];
+    }, ...["/cart", "/checkout/:path*", "/owner/:path*", "/api/checkout/:path*"].map((source) => ({
+      source,
+      headers: [
+        { key: "Cache-Control", value: "private, no-store" },
+        { key: "X-Robots-Tag", value: "noindex, nofollow" },
+      ],
+    }))];
   },
 };
 

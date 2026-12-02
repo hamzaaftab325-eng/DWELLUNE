@@ -1,0 +1,220 @@
+.checkout-page {
+  flex: 1;
+  padding-block: var(--space-4) var(--space-8);
+  background: var(--white);
+}
+
+.checkout-header {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin-block-end: var(--space-5);
+}
+
+.checkout-header h1,
+.checkout-confirmation h1 {
+  margin: 0;
+  font: 500 var(--text-title)/1.05 var(--font-display);
+}
+
+.checkout-link {
+  display: inline-flex;
+  min-block-size: var(--control-size);
+  align-items: center;
+  color: var(--gold-hover);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+  font-size: var(--text-small);
+}
+
+.checkout-grid {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .8fr);
+  gap: var(--space-6) clamp(var(--space-5), 5vw, var(--space-8));
+}
+
+.checkout-form,
+.checkout-fields,
+.checkout-review {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.checkout-fields {
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+
+.checkout-fields legend,
+.checkout-payment h2,
+.checkout-summary h2 {
+  margin: 0;
+  font: 500 calc(var(--text-body) * 1.45)/1.15 var(--font-display);
+}
+
+.checkout-fields legend {
+  margin-block-end: var(--space-3);
+}
+
+.checkout-address {
+  padding-block: var(--space-2);
+  resize: vertical;
+}
+
+.checkout-payment {
+  display: grid;
+  gap: var(--space-3);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--line);
+}
+
+.checkout-payment p {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--cream);
+}
+
+.checkout-payment p span,
+.checkout-muted,
+.checkout-confirmation p {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.checkout-summary {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  padding: clamp(var(--space-4), 3vw, var(--space-5));
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--cream);
+}
+
+.checkout-summary-header,
+.checkout-lines li,
+.checkout-totals div,
+.checkout-receipt div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.checkout-summary-header {
+  flex-wrap: wrap;
+}
+
+.checkout-lines,
+.checkout-totals,
+.checkout-receipt {
+  padding: 0;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.checkout-lines,
+.checkout-receipt {
+  list-style: none;
+}
+
+.checkout-lines li,
+.checkout-totals div {
+  padding-block: var(--space-2);
+  border-block-start: 1px solid var(--line);
+}
+
+.checkout-lines span,
+.checkout-totals dd,
+.checkout-receipt dd {
+  flex-shrink: 0;
+  margin: 0;
+  text-align: end;
+  font-weight: 600;
+}
+
+.checkout-lines li div,
+.checkout-receipt dd {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.checkout-lines p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.checkout-totals div {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.checkout-totals .checkout-total {
+  padding-block-start: var(--space-3);
+  color: var(--ink);
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.checkout-feedback,
+.checkout-muted {
+  margin: 0;
+}
+
+.checkout-feedback {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--error-surface);
+  color: var(--error);
+  font-size: var(--text-small);
+}
+
+.checkout-feedback p {
+  margin: 0;
+}
+
+.checkout-confirmation {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  max-inline-size: 34rem;
+  margin-inline: auto;
+  padding: clamp(var(--space-5), 5vw, var(--space-7));
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--cream);
+}
+
+.checkout-confirmation p {
+  margin: 0;
+}
+
+.checkout-receipt {
+  display: grid;
+  gap: var(--space-3);
+  inline-size: 100%;
+  padding-block: var(--space-3);
+  border-block: 1px solid var(--line);
+}
+
+@media (width <= 48rem) {
+  .checkout-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .checkout-receipt div {
+    flex-wrap: wrap;
+  }
+}
