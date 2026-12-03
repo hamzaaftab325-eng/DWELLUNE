@@ -1,0 +1,55 @@
+export const sections = ["overview", "products", "inventory", "orders", "customers", "delivery", "settings"] as const;
+export type Section = typeof sections[number];
+export type Row = Record<string, unknown>;
+export type Workspace = {
+  rows?: Row[];
+  total?: number;
+  categories?: Row[];
+  movements?: Row[];
+  daily?: { day: string; orders: number; paid: number }[];
+  orders?: number;
+  paid?: number;
+  products?: number;
+  low_stock?: number;
+  pending?: number;
+  customers?: number;
+  delivery_cities?: number;
+  registered_total?: number;
+  threshold?: number;
+  fulfillment_note?: string;
+};
+export const filters: Record<Section, readonly string[]> = {
+  overview: ["all"],
+  products: ["all", "draft", "published", "archived"],
+  inventory: ["all", "low", "inactive"],
+  orders: ["all", "placed", "confirmed", "shipped", "delivered", "cancelled", "paid", "unpaid"],
+  customers: ["all"],
+  delivery: ["all", "active", "inactive"],
+  settings: ["all"],
+};
+export function getSection(value: unknown): Section {
+  return sections.find(section => section === value) ?? "overview";
+}
+export function asText(value: unknown) {
+  return typeof value === "string" ? value : "";
+}
+export function asNumber(value: unknown) {
+  return typeof value === "number" && Number.isSafeInteger(value) ? value : 0;
+}
+export function rows(value: unknown): Row[] {
+  return Array.isArray(value) ? value.filter((item): item is Row => item !== null && typeof item === "object" && !Array.isArray(item)) : [];
+}
+export function filterFor(section: Section, value: unknown) {
+  return filters[section].find(filter => filter === value) ?? "all";
+}
+export function sortFor(value: unknown) {
+  return value === "asc" || value === "desc" ? value : "default";
+}
+export type WorkspaceQuery = {
+  section: Section;
+  days: number;
+  offset: number;
+  query: string;
+  filter: string;
+  sort: string;
+};

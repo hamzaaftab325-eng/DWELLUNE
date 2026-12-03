@@ -2,22 +2,20 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { Alert, Button, Container, EmptyState, Input, Stack } from "@/components/ui/ui";
-import { formatPkr } from "@/lib/price";
-import { getOwnerOrders, sessionCookie } from "./owner-session";
+import { OwnerWorkspace } from "@/components/dashboard/workspace";
+import { getWorkspace } from "./workspace-server";
+import { getSection, filterFor, sortFor, type WorkspaceQuery } from "./workspace-contract";
+import { sessionCookie } from "./owner-session";
 import "./owner.css";
+import "./workspace.css";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Owner orders",
+  title: "Owner workspace",
   robots: { index: false, follow: false },
 };
 
-const orderDate = new Intl.DateTimeFormat("en-PK", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Asia/Karachi",
-});
 
 function LoginForm({ notice }: { notice?: string }) {
   const error = notice === "denied"
@@ -46,60 +44,25 @@ function SignOutForm() {
   );
 }
 
-type PageProps = { searchParams: Promise<{ notice?: string | string[] }> };
-
-export default async function OwnerOrdersPage({ searchParams }: PageProps) {
-  const [{ notice }, cookieJar] = await Promise.all([searchParams, cookies()]);
-  const token = cookieJar.get(sessionCookie)?.value;
-  const result = await getOwnerOrders(token);
-
-  return (
-    <>
-      <header className="owner-orders-header">
-        <Container className="owner-orders-bar">
-          <Link className="owner-orders-brand" href="/">Dwellune</Link>
-          {token && <SignOutForm />}
-        </Container>
-      </header>
-      <main className="owner-orders-main" id="main" tabIndex={-1}>
-        <Container>
-          <h1 className="display-heading">{result.kind === "denied" ? "Owner sign-in" : "Recent orders"}</h1>
-          {result.kind === "denied" && <LoginForm notice={typeof notice === "string" ? notice : undefined} />}
-          {result.kind === "unavailable" && (
-            <EmptyState title="Orders couldn’t load" description="Refresh this page to try again." />
-          )}
-          {result.kind === "loaded" && (
-            result.orders.length === 0 ? (
-              <EmptyState title="No orders yet" description="New cash-on-delivery orders will appear here." />
-            ) : (
-              <ul className="owner-orders-grid" aria-label="Recent cash-on-delivery orders">
-                {result.orders.map((order) => (
-                  <li key={order.reference} className="owner-order">
-                    <div className="owner-order-summary">
-                      <div>
-                        <h2>{order.reference}</h2>
-                        <time dateTime={order.createdAt}>{orderDate.format(new Date(order.createdAt))}</time>
-                      </div>
-                      <div>
-                        <strong>{formatPkr(order.totalMinor)}</strong>
-                        <p className="owner-order-status">{order.orderStatus} · {order.paymentStatus}</p>
-                      </div>
-                    </div>
-                    <details>
-                      <summary>Delivery details</summary>
-                      <dl className="owner-order-delivery">
-                        <div><dt>Recipient</dt><dd>{order.recipientName}</dd></div>
-                        <div><dt>Phone</dt><dd>{order.phone}</dd></div>
-                        <div><dt>Address</dt><dd>{order.address}, {order.city}{order.postalCode ? ` ${order.postalCode}` : ""}</dd></div>
-                      </dl>
-                    </details>
-                  </li>
-                ))}
-              </ul>
-            )
-          )}
-        </Container>
-      </main>
-    </>
-  );
+type PageProps = { searchParams: Promise<Record<string,string|string[]|undefined>> };
+export default async function OwnerPage({searchParams}:PageProps) {
+  const [query,jar]=await Promise.all([searchParams,cookies()]);
+  const token=jar.get(sessionCookie)?.value;
+  const section=getSection(query.section);
+  const requested=Number(query.days);
+  const offset=Number(query.offset);
+  const params:WorkspaceQuery={section,days:[7,30,90].includes(requested)?requested:30,
+    offset:Number.isSafeInteger(offset)&&offset>=0&&offset<=1000000?offset:0,
+    query:typeof query.q==="string"?query.q.trim().slice(0,100):"",
+    filter:filterFor(section,query.filter),sort:sortFor(query.sort)};
+  const result=await getWorkspace(token,params);
+  return <>
+    <header className="owner-orders-header"><Container className="owner-orders-bar"><Link className="owner-orders-brand" href="/">Dwellune</Link>{token&&<SignOutForm/>}</Container></header>
+    <main id="main" tabIndex={-1}>
+      {result.kind==="loaded"?<OwnerWorkspace data={result.data} params={params} result={typeof query.result==="string"?query.result:undefined}/>:
+        <Container className="owner-orders-main"><h1 className="display-heading">{result.kind==="denied"?"Owner sign-in":"Workspace unavailable"}</h1>
+          {result.kind==="denied"?<LoginForm notice={typeof query.notice==="string"?query.notice:undefined}/>:<EmptyState title="Workspace could not load" description="Refresh or sign in again."/>}
+        </Container>}
+    </main>
+  </>;
 }

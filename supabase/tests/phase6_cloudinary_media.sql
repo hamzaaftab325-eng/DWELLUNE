@@ -1,0 +1,66 @@
+-- Disposable PostgreSQL database only: media authorization, provider compatibility and proxy capability.
+begin;
+create function pg_temp.assert_true(condition boolean,label text) returns void language plpgsql as $$
+begin if condition is distinct from true then raise exception 'Cloudinary assertion failed: %',label; end if; end; $$;
+create function pg_temp.assert_throws(statement text,expected text,label text) returns void language plpgsql as $$
+begin execute statement; raise exception 'Expected exception: %',label;
+exception when others then if sqlstate<>expected then raise exception 'Cloudinary % raised % instead of %',label,sqlstate,expected; end if; end; $$;
+insert into auth.users(id,email) values('63000000-0000-4000-8000-000000000001','phase6-media-owner@example.invalid'),('63000000-0000-4000-8000-000000000002','phase6-media-customer@example.invalid');
+insert into dwellune_private.owner_accounts(user_id) values('63000000-0000-4000-8000-000000000001');
+insert into public.catalog_categories(id,name,slug) values('63000000-0000-4000-8000-000000000003','QA Cloudinary category','qa-cloudinary-category');
+insert into public.catalog_products(id,category_id,name,slug,description,seo_title,seo_description)
+values('63000000-0000-4000-8000-000000000004','63000000-0000-4000-8000-000000000003','QA Cloudinary lamp','qa-cloudinary-lamp','QA only','QA lamp','QA only');
+-- This deterministic value is a disposable test fixture, never a live token.
+insert into dwellune_private.media_proxy_key(singleton,token_digest) values(true,sha256(convert_to(repeat('a',64),'UTF8')));
+set local role anon;
+select set_config('request.jwt.claim.sub','',true);
+select set_config('request.jwt.claims','{"role":"anon"}',true);
+select pg_temp.assert_true(public.get_catalog_media_delivery('63000000-0000-4000-8000-000000000004/test.webp') is null,'anonymous unknown reference');
+select pg_temp.assert_throws('select public.owner_cloudinary_attach(''63000000-0000-4000-8000-000000000004'',''63000000-0000-4000-8000-000000000004/test.webp'',''QA alt'',''0123456789abcdef0123456789abcdef'',''dwellune/products/63000000-0000-4000-8000-000000000004/test'',123)','42501','anonymous attach denied');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims','{"role":"authenticated","is_anonymous":false}',true);
+select set_config('request.jwt.claim.sub','63000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims','{"role":"authenticated","is_anonymous":false}',true);
+select pg_temp.assert_throws('select public.owner_cloudinary_attach(''63000000-0000-4000-8000-000000000004'',''63000000-0000-4000-8000-000000000004/test.webp'',''QA alt'',''0123456789abcdef0123456789abcdef'',''foreign/public-id'',123)','22023','invalid public id');
+select pg_temp.assert_throws('select public.owner_cloudinary_attach(''63000000-0000-4000-8000-000000000004'',''63000000-0000-4000-8000-000000000004/test.webp'',''QA alt'',''0123456789abcdef0123456789abcdef'',''dwellune/products/63000000-0000-4000-8000-000000000004/test'',123,''https://evil.example/test.webp'')','22023','foreign URL rejected');
+select public.owner_cloudinary_attach('63000000-0000-4000-8000-000000000004','63000000-0000-4000-8000-000000000004/test.webp','QA alt','0123456789abcdef0123456789abcdef','dwellune/products/63000000-0000-4000-8000-000000000004/test',123,'https://res.cloudinary.com/qa/image/authenticated/s--QAonly00--/v123/dwellune/products/63000000-0000-4000-8000-000000000004/test.webp');
+select public.owner_cloudinary_attach('63000000-0000-4000-8000-000000000004','63000000-0000-4000-8000-000000000004/test.webp','QA alt','0123456789abcdef0123456789abcdef','dwellune/products/63000000-0000-4000-8000-000000000004/test',123,'https://res.cloudinary.com/qa/image/authenticated/s--QAonly00--/v123/dwellune/products/63000000-0000-4000-8000-000000000004/test.webp');
+select pg_temp.assert_true((select count(*) from public.catalog_media where product_id='63000000-0000-4000-8000-000000000004')=1,'idempotent attachment');
+select pg_temp.assert_true(public.get_catalog_media_delivery('63000000-0000-4000-8000-000000000004/test.webp')->>'signed_url' is not null,'owner resolves signed original');
+select pg_temp.assert_true(public.owner_workspace('products',30,0,'qa-cloudinary-lamp')->'rows'->0->'media'->0->>'provider'='cloudinary','provider in dashboard');
+select pg_temp.assert_true(not (public.owner_workspace('products',30,0,'qa-cloudinary-lamp')->'rows'->0->'media'->0 ? 'signed_url'),'workspace excludes signed original');
+select set_config('request.jwt.claim.sub','63000000-0000-4000-8000-000000000002',true);
+select pg_temp.assert_true(public.get_catalog_media_delivery('63000000-0000-4000-8000-000000000004/test.webp',repeat('a',64)) is null,'customer cannot resolve draft even with proxy token');
+reset role;
+set local role anon;
+select set_config('request.jwt.claim.sub','',true);
+select set_config('request.jwt.claims','{"role":"anon"}',true);
+select pg_temp.assert_true(public.get_catalog_media_delivery('63000000-0000-4000-8000-000000000004/test.webp',repeat('a',64)) is null,'anonymous cannot resolve draft even with proxy token');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims','{"role":"authenticated","is_anonymous":false}',true);
+select set_config('request.jwt.claim.sub','63000000-0000-4000-8000-000000000001',true);
+select public.owner_catalog_action('variant_create','{"product_id":"63000000-0000-4000-8000-000000000004","sku":"QA-CLOUDINARY-LAMP","name":"QA variant","price_minor":10000}');
+select public.owner_catalog_action('inventory_adjust',jsonb_build_object('id',(select id from public.catalog_variants where sku='QA-CLOUDINARY-LAMP'),'delta',1,'movement_id','63000000-0000-4000-8000-000000000005'));
+select public.owner_catalog_action('product_status','{"id":"63000000-0000-4000-8000-000000000004","status":"published","verified":"true"}');
+select pg_temp.assert_throws(format('select public.owner_media_detach(%L)',(select id from public.catalog_media where product_id='63000000-0000-4000-8000-000000000004')),'23514','published media cannot be detached');
+reset role;
+set local role anon;
+select set_config('request.jwt.claim.sub','',true);
+select set_config('request.jwt.claims','{"role":"anon"}',true);
+select pg_temp.assert_true(public.get_catalog_media_delivery('63000000-0000-4000-8000-000000000004/test.webp')->>'provider'='cloudinary','published provider visible');
+select pg_temp.assert_true(public.get_catalog_media_delivery('63000000-0000-4000-8000-000000000004/test.webp')->>'signed_url' is null,'anonymous signed URL withheld');
+select pg_temp.assert_true(public.get_catalog_media_delivery('63000000-0000-4000-8000-000000000004/test.webp',repeat('b',64))->>'signed_url' is null,'incorrect proxy token rejected');
+select pg_temp.assert_true(public.get_catalog_media_delivery('63000000-0000-4000-8000-000000000004/test.webp',repeat('a',64))->>'signed_url' is not null,'correct proxy token serves published image');
+select pg_temp.assert_true(public.get_catalog_product('qa-cloudinary-lamp')->'media'->0->>'provider'='cloudinary','public product carries provider');
+select pg_temp.assert_true(not (public.get_catalog_product('qa-cloudinary-lamp')->'media'->0 ? 'signed_url'),'public product excludes capability');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims','{"role":"authenticated","is_anonymous":false}',true);
+select set_config('request.jwt.claim.sub','63000000-0000-4000-8000-000000000001',true);
+select public.owner_catalog_action('product_status','{"id":"63000000-0000-4000-8000-000000000004","status":"draft"}');
+select pg_temp.assert_true(public.owner_media_detach((select id from public.catalog_media where product_id='63000000-0000-4000-8000-000000000004'))->>'provider'='cloudinary','detach includes correct provider');
+select pg_temp.assert_true(not exists(select 1 from dwellune_private.cloudinary_import_urls),'detach cleans up private reference');
+reset role;
+rollback;

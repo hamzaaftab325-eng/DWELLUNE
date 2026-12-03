@@ -21,7 +21,7 @@ Apply this file from the start of every task in this repository. Read it before 
 - Use Dwellune's published tokens, Newsreader headings, and Instrument Sans for shopping and admin UI. Antique gold is the primary action color. Yellow is a highlight. Preserve the approved wordmark and artwork.
 - Build semantic, responsive interfaces with keyboard access, visible focus, descriptive labels, readable contrast, and clear loading, empty, error, and success states. Respect reduced motion. Make every visible control behave as described.
 - Keep prices in PKR and validate order totals and inventory on the server when implementing commerce. Enforce customer and owner permissions server-side. Keep secrets out of source and browser code. Isolate demo data and integrations from real customer data and fulfillment.
-- Before adding a dependency, check that it solves a real need and works in the target Cloudflare runtime. Use appropriate image dimensions and formats, load assets efficiently, and avoid unnecessary client-side code.
+- Before adding a dependency, check that it solves a real need and works in the native Next.js and Vercel runtime. Use appropriate image dimensions and formats, load assets efficiently, and avoid unnecessary client-side code.
 
 ## Delegate and review
 

@@ -1,0 +1,52 @@
+import "server-only";
+import { getSupabaseOrigin } from "@/lib/supabase-origin";
+import type { Workspace, WorkspaceQuery } from "./workspace-contract";
+
+const jwtShape = /^[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+$/;
+type RpcName = "owner_workspace" | "owner_catalog_action" | "owner_order_transition" | "owner_media_attach" | "owner_media_detach" | "owner_cloudinary_attach" | "get_catalog_media_delivery";
+type Failure = "denied" | "invalid" | "unavailable";
+
+export function ownerConnection(token: string | undefined) {
+  if (!token || token.length > 3500 || !jwtShape.test(token)) return null;
+  const origin = getSupabaseOrigin();
+  const apiKey = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
+  if (!origin || !apiKey || !/^sb_publishable_[a-zA-Z0-9_-]+$/.test(apiKey)) return null;
+  return { origin, headers: { apikey: apiKey, Authorization: `Bearer ${token}` } };
+}
+
+export async function ownerRpc(token: string | undefined, rpc: RpcName, payload: object): Promise<{kind:"loaded";data:unknown}|{kind:Failure}> {
+  if (!token || !jwtShape.test(token)) return { kind: "denied" };
+  const connection = ownerConnection(token);
+  if (!connection) return { kind: "unavailable" };
+  try {
+    const response = await fetch(new URL("/rest/v1/rpc/" + rpc, connection.origin), {
+      method: "POST",
+      headers: { ...connection.headers, "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(payload), cache: "no-store", redirect: "manual",
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok) {
+      await response.body?.cancel();
+      return { kind: response.status === 401 || response.status === 403 ? "denied" : response.status === 400 || response.status === 409 ? "invalid" : "unavailable" };
+    }
+    const body = await response.text();
+    return { kind: "loaded", data: body ? JSON.parse(body) : null };
+  } catch {
+    return { kind: "unavailable" };
+  }
+}
+export async function getWorkspace(token: string | undefined, params: WorkspaceQuery) {
+  const result = await ownerRpc(token, "owner_workspace", {
+    p_section: params.section, p_days: params.days, p_offset: params.offset,
+    p_query: params.query, p_filter: params.filter, p_sort: params.sort,
+  });
+  if (result.kind !== "loaded") return result;
+  if (!result.data || typeof result.data !== "object" || Array.isArray(result.data)) return {kind:"unavailable"} as const;
+  return {kind:"loaded",data:result.data as Workspace} as const;
+}
+export async function checkOwner(token: string | undefined) {
+  return ownerRpc(token, "owner_workspace", { p_section: "settings" });
+}
+export const ownerPrivateHeaders = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow" };
+export const uuidPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+export const mediaPathPattern = /^[a-z0-9][a-z0-9_-]{0,79}\/[a-z0-9][a-z0-9_-]{0,119}\.(webp|png|jpe?g)$/;

@@ -14,7 +14,7 @@ supabase migration up
 
 Use the local Database URL from `supabase status` when running the transactional SQL checks in `supabase/tests/`. Use `psql -v ON_ERROR_STOP=1 -f <test-file>` with that local connection. Keep verification databases, Auth redirect URLs, credentials and storage separate from the hosted DWELLUNE project.
 
-Set `SUPABASE_URL` to the Supabase API origin and `SUPABASE_PUBLISHABLE_KEY` to the project's publishable key. For native Next.js use `storefront/.env.local`. For the local Workers runtime use `storefront/.dev.vars`. Both files are ignored by Git. The Cloudflare config declares the same binding names for the production Worker. Set them in the intended Cloudflare environment during an authorized release. Use the project's publishable key and keep any elevated Supabase credentials separate from storefront code.
+Set `SUPABASE_URL` to the Supabase API origin and `SUPABASE_PUBLISHABLE_KEY` to the project's publishable key. For native Next.js use `storefront/.env.local`. The file is ignored by Git. Set the same variables in the intended Vercel environment during an authorized release. Use the project's publishable key and keep any elevated Supabase credentials separate from storefront code.
 
 ## Data and permissions
 

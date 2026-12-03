@@ -19,7 +19,6 @@
     "jsx": "react-jsx",
     "incremental": true,
     "types": [
-      "vinext/types/augmentations",
       "node"
     ],
     "paths": {
@@ -38,7 +37,6 @@
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",
-    ".cloudflare/types",
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [

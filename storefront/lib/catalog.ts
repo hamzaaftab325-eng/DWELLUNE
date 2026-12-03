@@ -1,5 +1,6 @@
 import "server-only";
 import { getSupabaseOrigin } from "./supabase-origin";
+import { parseMediaDelivery, deliverCloudinaryImage } from "./cloudinary-media";
 
 type CatalogVariant = {
   sku: string;
@@ -15,7 +16,7 @@ export type CatalogMedia = {
   sortOrder: number;
 };
 
-type UnsignedMedia = Omit<CatalogMedia, "url"> & { path: string };
+type UnsignedMedia = Omit<CatalogMedia, "url"> & { path: string; provider: "supabase" | "cloudinary" };
 type SupabaseConfig = { origin: string; headers: Headers };
 type CatalogCategory = { slug: string; name: string };
 
@@ -129,6 +130,7 @@ function parseMedia(value: unknown): UnsignedMedia {
   const image = object(value);
   return {
     path: parseMediaPath(image.path),
+    provider: image.provider === "cloudinary" ? "cloudinary" : "supabase",
     altText: nonEmptyText(image.alt_text),
     sortOrder: integer(image.sort_order),
   };
@@ -138,8 +140,8 @@ function stableMediaUrl(path: string): string {
   return `/catalog-media/${path}`;
 }
 
-function stableMedia({ path, ...metadata }: UnsignedMedia): CatalogMedia {
-  return { ...metadata, url: stableMediaUrl(path) };
+function stableMedia({ path, altText, sortOrder }: UnsignedMedia): CatalogMedia {
+  return { altText, sortOrder, url: stableMediaUrl(path) };
 }
 
 function parseProduct(value: unknown, expectedSlug: string): Omit<CatalogProduct, "media"> & {
@@ -277,11 +279,13 @@ async function loadCatalogProduct(slug: string, mediaFormat: "signed" | "stable"
       return { kind: "found", product: { ...product, category, media: media.map(stableMedia) } };
     }
 
-    const signatures = await requestJson(config, `/storage/v1/object/sign/${mediaBucket}`, {
-      paths: media.map(({ path }) => path),
+    const legacy = media.filter(image => image.provider === "supabase");
+    const signed = legacy.length ? signedMedia(await requestJson(config, `/storage/v1/object/sign/${mediaBucket}`, {
+      paths: legacy.map(({path})=>path),
       expiresIn: mediaLifetimeSeconds,
-    }, signal);
-    return { kind: "found", product: { ...product, media: signedMedia(signatures, config.origin, media) } };
+    },signal), config.origin, legacy) : [];
+    const legacyLinks = new Map(legacy.map((image,index)=>[image.path,signed[index]]));
+    return { kind:"found", product:{ ...product, media:media.map(image=>legacyLinks.get(image.path)??stableMedia(image)) } };
   } catch {
     return { kind: "upstream-error" };
   }
@@ -410,8 +414,11 @@ export async function getCatalogImage(folder: string, filename: string): Promise
   if (!config) return imageError(503);
 
   try {
-    // Sign as the guest for each request so publication policy remains the source of access.
+    // Resolve the provider through guest RLS; never disclose a signed Cloudinary URL.
     const signal = AbortSignal.timeout(requestTimeoutMs);
+    const delivery = parseMediaDelivery(await requestJson(config,"/rest/v1/rpc/get_catalog_media_delivery",{p_path:path,p_proxy_token:process.env.DWELLUNE_MEDIA_PROXY_TOKEN??null},signal),path);
+    if (!delivery) return imageError(404);
+    if (delivery.provider === "cloudinary") return deliverCloudinaryImage(delivery);
     const signed = await fetch(new URL(`/storage/v1/object/sign/${mediaBucket}/${path}`, config.origin), {
       method: "POST",
       headers: config.headers,
