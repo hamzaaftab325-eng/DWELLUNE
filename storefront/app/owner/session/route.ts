@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isSameOriginPost } from "@/lib/request-origin";
-import { sessionCookie, signInOwner, signOutOwner } from "../owner-session";
+import { sessionCookie, refreshCookie, accessSecondsRemaining, refreshOwner, signInOwner, signOutOwner, type OwnerSession } from "../owner-session";
+import { setOwnerCookies } from "../session-cookies";
 
 const privateHeaders = {
   "Cache-Control": "private, no-store",
@@ -36,18 +37,10 @@ async function readForm(request: Request): Promise<URLSearchParams | null> {
   }
 }
 
-function ownerRedirect(request: NextRequest, notice?: "denied" | "unavailable", token = "", maxAge = 0) {
+function ownerRedirect(request: NextRequest, notice?: "denied" | "unavailable", session?: OwnerSession) {
   const location = notice ? `/owner?notice=${notice}` : "/owner";
   const response = new NextResponse(null, { status: 303, headers: { ...privateHeaders, Location: location } });
-  const url = new URL(request.url);
-  const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-  response.cookies.set(sessionCookie, token, {
-    httpOnly: true,
-    sameSite: "strict",
-    secure: !local || url.protocol === "https:",
-    path: "/owner",
-    maxAge,
-  });
+  setOwnerCookies(response, request, session);
   return response;
 }
 
@@ -59,7 +52,12 @@ export async function POST(request: NextRequest) {
   const params = await readForm(request);
   const action = params?.get("action");
   if (action === "sign-out") {
-    await signOutOwner(request.cookies.get(sessionCookie)?.value);
+    let token = request.cookies.get(sessionCookie)?.value;
+    if (accessSecondsRemaining(token) === 0) {
+      const refreshed = await refreshOwner(request.cookies.get(refreshCookie)?.value);
+      if (refreshed.kind === "signed-in") token = refreshed.token;
+    }
+    await signOutOwner(token);
     return ownerRedirect(request);
   }
 
@@ -71,5 +69,5 @@ export async function POST(request: NextRequest) {
 
   const session = await signInOwner(email, password);
   if (session.kind !== "signed-in") return ownerRedirect(request, session.kind);
-  return ownerRedirect(request, undefined, session.token, session.expiresIn);
+  return ownerRedirect(request, undefined, session);
 }
