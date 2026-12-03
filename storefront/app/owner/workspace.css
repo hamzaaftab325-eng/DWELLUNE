@@ -1,33 +1,16 @@
-/* Private commerce workspace. Shared brand tokens remain the source of truth. */
-.ow-shell {
-  display:grid; grid-template-columns:15rem minmax(0,1fr); gap:var(--space-5);
-  max-width:96rem; margin-inline:auto; padding:var(--space-5); min-height:calc(100svh - 76px);
-  background:radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--sand) 43%,var(--cream)),transparent 48%),var(--cream);
-}
-.ow-sidebar {
-  position:sticky; top:var(--space-5); align-self:start; display:grid; gap:var(--space-5);
-  padding:var(--space-4); background:color-mix(in srgb,var(--white) 92%,transparent);
-  border:1px solid var(--line); border-radius:1.25rem; box-shadow:0 12px 35px #5037150d;
-}
-.ow-sidebar-brand {display:flex;align-items:center;gap:.65rem;padding:var(--space-2)}
-.ow-sidebar-brand strong {display:block;font:650 .78rem/1.2 var(--font-ui);letter-spacing:.13em}
-.ow-sidebar-brand small {display:block;font-size:.73rem;color:var(--muted);margin-top:.25rem}
-.ow-monogram {display:grid;place-items:center;flex:none;width:2.75rem;height:2.75rem;background:var(--gold-hover);color:var(--white);border-radius:50%;font:600 2rem/1 var(--font-display)}
-.ow-sidebar nav {display:grid;gap:var(--space-1)}
-.ow-sidebar a,.ow-period a,.ow-pagination a,.ow-shortcuts a,.ow-search>a {
+.ow-period a,.ow-pagination a,.ow-search>a {
   display:flex;align-items:center;justify-content:space-between;gap:.6rem;min-height:var(--control-size);
   padding:.55rem .85rem;border-radius:.7rem;color:var(--ink);text-decoration:none;font-size:.9rem;
 }
-.ow-sidebar a[aria-current],.ow-period a[aria-current] {background:var(--gold-hover);color:var(--white)}
-.ow-sidebar a:hover:not([aria-current]),.ow-period a:hover:not([aria-current]) {background:var(--cream)}
-.ow-sidebar-foot {border-top:1px solid var(--line);padding:var(--space-3) var(--space-2) 0;font:italic .85rem/1.5 var(--font-display);color:var(--muted)}
+.ow-period a[aria-current] {background:var(--gold-hover);color:var(--white)}
+.ow-period a:hover:not([aria-current]) {background:var(--cream)}
 .ow-content {min-width:0;display:grid;align-content:start;gap:var(--space-4)}
 .ow-heading {display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);padding:var(--space-3) 0}
 .ow-heading h1 {font:600 clamp(2.6rem,5vw,4.3rem)/1 var(--font-display);letter-spacing:-.035em;margin:.3rem 0}
 .ow-heading p {margin:.35rem 0;color:var(--muted)}
 .ow-eyebrow {font:650 .73rem/1.4 var(--font-ui);letter-spacing:.13em;text-transform:uppercase}
 .ow-market {border:1px solid var(--line);border-radius:999px;background:var(--white);padding:.6rem .9rem;font-size:.78rem;white-space:nowrap}
-.ow-panel,.ow-metric,.ow-search {
+.ow-panel,.ow-search {
   min-width:0;background:color-mix(in srgb,var(--white) 91%,transparent);border:1px solid var(--line);
   border-radius:1.1rem;padding:var(--space-5);box-shadow:0 8px 32px #5037150a;backdrop-filter:blur(12px);
 }
@@ -35,16 +18,8 @@
 .ow-panel h2 {font:600 1.5rem/1.15 var(--font-display);margin:0 0 .35rem;letter-spacing:-.015em}
 .ow-panel h3 {font:600 1.1rem/1.3 var(--font-display);margin:0 0 .6rem}
 .ow-panel p,.ow-panel-header p,.ow-help {color:var(--muted);font-size:.9rem;margin:.4rem 0}
-.ow-metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3)}
-.ow-metric {display:flex;flex-direction:column;justify-content:space-between;gap:var(--space-3);min-height:9.3rem}
-.ow-metric strong {font:600 clamp(1.8rem,3vw,2.5rem)/1.1 var(--font-display);overflow-wrap:anywhere;letter-spacing:-.035em}
-.ow-metric>span,.ow-metric small {font-size:.8rem;color:var(--muted)}
-.ow-featured {background:linear-gradient(135deg,var(--gold),var(--gold-hover));color:var(--white);border-color:var(--gold-hover)}
-.ow-featured p,.ow-featured small {color:var(--white);margin:0}
-.ow-two,.ow-chart-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4)}
-.ow-chart {min-width:0;min-height:250px}
-.ow-chart .recharts-wrapper {font-size:.75rem}
-.ow-toolbar,.ow-pagination {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--space-2)}
+.ow-two {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4)}
+.ow-pagination {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--space-2)}
 .ow-period {display:flex;flex-wrap:wrap;padding:.25rem;border:1px solid var(--line);background:var(--white);border-radius:999px}
 .ow-period a {border-radius:999px;padding-inline:.9rem}
 .ow-primary,.ow-secondary,.ow-danger {
@@ -95,13 +70,9 @@
 .ow-search {display:flex;align-items:end;flex-wrap:wrap;gap:var(--space-3);padding:var(--space-4)}
 .ow-search .ow-field:first-of-type {flex:1 1 14rem}
 .ow-search .ow-field {flex:0 1 9rem}
-.ow-shortcuts {display:flex;flex-wrap:wrap;gap:.6rem}
-.ow-shortcuts a {border:1px solid var(--line);background:var(--cream)}
 .ow-facts {display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:var(--space-3)}
 .ow-facts dt {font-size:.8rem;color:var(--muted)}
 .ow-facts dd {margin:.35rem 0;font-weight:650}
 .ow-shell :focus-visible {outline:2px solid var(--gold-hover);outline-offset:3px}
-@media(max-width:1000px) {.ow-shell{grid-template-columns:12rem minmax(0,1fr);gap:var(--space-3);padding:var(--space-3)}.ow-chart-grid,.ow-two{grid-template-columns:1fr}.ow-panel,.ow-metric{padding:var(--space-4)}}
-@media(max-width:760px) {.ow-shell{grid-template-columns:1fr;padding:var(--space-3)}.ow-sidebar{position:static;gap:var(--space-2)}.ow-sidebar nav{display:flex;flex-wrap:wrap}.ow-sidebar a{padding:.5rem .7rem}.ow-sidebar nav a>span:last-child,.ow-sidebar-foot{display:none}.ow-sidebar-brand{padding:0}.ow-store-link{display:none!important}.ow-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:480px) {.ow-heading{align-items:flex-start;flex-direction:column}.ow-form{grid-template-columns:1fr}.ow-panel,.ow-metric{padding:var(--space-3)}.ow-metric{min-height:8rem}.ow-status{font-size:.68rem}.ow-search .ow-field{flex:1 1 9rem}}
-@media(prefers-reduced-transparency:reduce),(forced-colors:active) {.ow-panel,.ow-metric,.ow-search,.ow-sidebar{backdrop-filter:none;background:var(--white)}.ow-featured,.ow-featured p,.ow-featured small{color:var(--ink)}}
+@media(max-width:1000px){.ow-two{grid-template-columns:1fr}}
+@media(max-width:480px){.ow-heading{align-items:flex-start;flex-direction:column}.ow-form{grid-template-columns:1fr}.ow-panel{padding:var(--space-3)}.ow-status{font-size:.75rem}.ow-search .ow-field{flex:1 1 9rem}}

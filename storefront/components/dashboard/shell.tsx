@@ -1,0 +1,48 @@
+"use client";
+
+import {useEffect,useRef,useState,type ReactNode} from "react";
+import Link from "next/link";
+import type {Section} from "@/app/owner/workspace-contract";
+import {navigation,navigationItems,sectionHref} from "./navigation";
+import {DashboardIcon} from "./icon";
+
+export function DashboardShell({section,children}:{section:Section;children:ReactNode}) {
+ const search=useRef<HTMLDialogElement>(null);
+ const menu=useRef<HTMLDialogElement>(null);
+ const searchInput=useRef<HTMLInputElement>(null);
+ const [query,setQuery]=useState("");
+ const results=navigationItems.filter(item=>(item.label+" "+item.description).toLowerCase().includes(query.trim().toLowerCase()));
+ const openSearch=()=>{setQuery("");search.current?.showModal();searchInput.current?.focus();};
+ useEffect(()=>{
+   function key(event:KeyboardEvent){
+     if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="k"){event.preventDefault();setQuery("");if(!search.current?.open&&!menu.current?.open){search.current?.showModal();searchInput.current?.focus();}}
+   }
+   window.addEventListener("keydown",key);
+   return()=>window.removeEventListener("keydown",key);
+ },[]);
+ const current=navigationItems.find(item=>item.section===section);
+ return <div className="dw-admin ow-shell">
+   <aside className="dw-sidebar" aria-label="Workspace navigation">
+     <Link href="/owner" className="dw-brand"><span className="dw-brand-mark" aria-hidden="true">D</span><span><strong>Dwellune</strong><small>Commerce studio</small></span></Link>
+     <div className="dw-store"><span className="dw-store-mark"><DashboardIcon name="products"/></span><div><strong>Pakistan store</strong><small>Owner workspace</small></div></div>
+     <nav aria-label="Owner workspace">{navigation.map(group=><div className="dw-nav-group" key={group.label}><p>{group.label}</p>{group.items.map(item=><Link href={sectionHref(item.section)} key={item.section} aria-current={section===item.section?"page":undefined}><DashboardIcon name={item.section}/><span>{item.label}</span>{section===item.section&&<span className="dw-nav-dot" aria-hidden="true"/>}</Link>)}</div>)}</nav>
+     <div className="dw-sidebar-bottom"><Link href="/"><DashboardIcon name="external"/> View storefront</Link><p>The Details That Make a Home</p></div>
+   </aside>
+   <div className="dw-stage">
+     <header className="dw-topbar">
+       <div className="dw-top-left"><button className="dw-icon-button dw-menu-button" type="button" aria-label="Open workspace navigation" onClick={()=>menu.current?.showModal()}><DashboardIcon name="menu"/></button><Link className="dw-mobile-brand" href="/owner">Dwellune</Link><span className="dw-breadcrumb">Workspace <span aria-hidden="true">/</span> <strong>{current?.label}</strong></span></div>
+       <div className="dw-top-actions"><button className="dw-command" type="button" onClick={openSearch} aria-keyshortcuts="Control+k Meta+k"><DashboardIcon name="search"/><span>Search workspace</span></button><span className="dw-currency">PKR</span><form action="/owner/session" method="post"><input type="hidden" name="action" value="sign-out"/><button className="dw-icon-button dw-signout" type="submit" aria-label="Sign out"><DashboardIcon name="logout"/><span>Sign out</span></button></form></div>
+     </header>
+     <div className="ow-content">{children}</div>
+     <footer className="dw-footer"><span>Dwellune commerce workspace</span><span>Pakistan · Asia/Karachi</span></footer>
+   </div>
+   <dialog ref={search} className="dw-dialog" aria-labelledby="dw-search-title" onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();search.current?.close();}}} onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close();}}>
+     <div className="dw-dialog-body"><div className="dw-dialog-head"><h2 id="dw-search-title">Go to workspace</h2><button className="dw-icon-button" type="button" aria-label="Close search" onClick={()=>search.current?.close()}><DashboardIcon name="close"/></button></div>
+       <label className="dw-search-field"><DashboardIcon name="search"/><input ref={searchInput} aria-label="Find a section" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Products, orders, settings..."/></label><p className="dw-search-help">Keyboard shortcut: Ctrl or Command + K</p>
+       <nav className="dw-dialog-links" aria-label="Search results">{results.map(item=><Link href={sectionHref(item.section)} key={item.section} onClick={()=>search.current?.close()}><DashboardIcon name={item.section}/><span><strong>{item.label}</strong><small>{item.description}</small></span><DashboardIcon name="arrow"/></Link>)}</nav>
+       {!results.length&&<p className="ow-empty" role="status">No matching sections.</p>}
+     </div>
+   </dialog>
+   <dialog ref={menu} className="dw-dialog" aria-labelledby="dw-menu-title" onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();menu.current?.close();}}}><div className="dw-dialog-body"><div className="dw-dialog-head"><h2 id="dw-menu-title">Workspace</h2><button className="dw-icon-button" type="button" aria-label="Close navigation" onClick={()=>menu.current?.close()}><DashboardIcon name="close"/></button></div><nav className="dw-dialog-links" aria-label="Mobile workspace navigation">{navigationItems.map(item=><Link key={item.section} href={sectionHref(item.section)} aria-current={item.section===section?"page":undefined} onClick={()=>menu.current?.close()}><DashboardIcon name={item.section}/><span>{item.label}</span><DashboardIcon name="arrow"/></Link>)}<Link href="/">View storefront<DashboardIcon name="external"/></Link></nav></div></dialog>
+ </div>;
+}

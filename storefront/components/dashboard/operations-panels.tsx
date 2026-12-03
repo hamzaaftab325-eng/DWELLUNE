@@ -25,7 +25,7 @@ export function Customers({data}:{data:Workspace}) {
       <p>Paid total: {formatPkr(num(customer.paid))} · Latest order: {date(customer.last_order)}</p>
       <p>Latest delivery address: {str(customer.address_line)}, {str(customer.city_name)} {str(customer.postal_code)}</p>
       <Form action="customer_note" section="customers" submit="Save private note" secondary><Hidden name="phone" value={str(customer.phone)}/><TextArea name="note" label="Owner-only customer note" value={str(customer.note)} maxLength={2000}/></Form>
-      <div className="ow-table"><table><caption>Recent order history (latest 20)</caption><thead><tr><th scope="col">Reference</th><th scope="col">Date</th><th scope="col">Status</th><th scope="col">Total</th></tr></thead><tbody>{rows(customer.history).map(order=><tr key={str(order.order_reference)}><td>{str(order.order_reference)}</td><td>{date(order.created_at)}</td><td><Status value={str(order.order_status)}/></td><td>{formatPkr(num(order.total_minor))}</td></tr>)}</tbody></table></div>
+      <div className="ow-table" tabIndex={0} role="region" aria-label="Operations data table"><table><caption>Recent order history (latest 20)</caption><thead><tr><th scope="col">Reference</th><th scope="col">Date</th><th scope="col">Status</th><th scope="col">Total</th></tr></thead><tbody>{rows(customer.history).map(order=><tr key={str(order.order_reference)}><td>{str(order.order_reference)}</td><td>{date(order.created_at)}</td><td><Status value={str(order.order_status)}/></td><td>{formatPkr(num(order.total_minor))}</td></tr>)}</tbody></table></div>
     </details>)}{!data.rows?.length&&<Empty message="No matching ordering customers."/>}
   </Panel>;
 }

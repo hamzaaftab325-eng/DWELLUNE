@@ -1,4 +1,5 @@
 "use client";
+import { DashboardIcon } from "./icon";
 function escapeCell(value: string|number) {
   const text=String(value);
   return '"' + (/^[=+@\-\t\r]/.test(text)?"'"+text:text).replaceAll('"','""') + '"';
@@ -11,5 +12,5 @@ export function ExportCsv({daily}:{daily:{day:string;orders:number;paid:number}[
     anchor.href=url;anchor.download="dwellune-analytics.csv";anchor.click();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
-  return <button type="button" className="ow-secondary" onClick={download}>Export CSV</button>;
+  return <button type="button" className="ow-secondary" onClick={download}><DashboardIcon name="download"/> Export CSV</button>;
 }

@@ -8,6 +8,7 @@ import { getSection, filterFor, sortFor, type WorkspaceQuery } from "./workspace
 import { sessionCookie } from "./owner-session";
 import "./owner.css";
 import "./workspace.css";
+import "./dashboard.css";
 
 export const dynamic = "force-dynamic";
 
@@ -57,7 +58,7 @@ export default async function OwnerPage({searchParams}:PageProps) {
     filter:filterFor(section,query.filter),sort:sortFor(query.sort)};
   const result=await getWorkspace(token,params);
   return <>
-    <header className="owner-orders-header"><Container className="owner-orders-bar"><Link className="owner-orders-brand" href="/">Dwellune</Link>{token&&<SignOutForm/>}</Container></header>
+    {result.kind!=="loaded"&&<header className="owner-orders-header"><Container className="owner-orders-bar"><Link className="owner-orders-brand" href="/">Dwellune</Link>{token&&<SignOutForm/>}</Container></header>}
     <main id="main" tabIndex={-1}>
       {result.kind==="loaded"?<OwnerWorkspace data={result.data} params={params} result={typeof query.result==="string"?query.result:undefined}/>:
         <Container className="owner-orders-main"><h1 className="display-heading">{result.kind==="denied"?"Owner sign-in":"Workspace unavailable"}</h1>

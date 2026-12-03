@@ -85,7 +85,7 @@ export function Inventory({data}:{data:Workspace}) {
       {(data.rows??[]).map(variant=><InventoryVariant key={str(variant.id)} variant={variant}/>)}
       {!data.rows?.length&&<Empty/>}
     </Panel>
-    <Panel title="Recent stock movements"><div className="ow-table"><table><thead><tr><th scope="col">SKU</th><th scope="col">Change</th><th scope="col">Balance</th><th scope="col">Date</th></tr></thead><tbody>{(data.movements??[]).map(movement=><tr key={str(movement.id)}><td>{str(movement.sku)}</td><td>{num(movement.delta)>0?"+":""}{num(movement.delta)}</td><td>{num(movement.quantity_after)}</td><td>{str(movement.created_at).slice(0,10)}</td></tr>)}</tbody></table></div>{!data.movements?.length&&<Empty message="No stock movements."/>}</Panel>
+    <Panel title="Recent stock movements"><div className="ow-table" tabIndex={0} role="region" aria-label="Inventory data table"><table><thead><tr><th scope="col">SKU</th><th scope="col">Change</th><th scope="col">Balance</th><th scope="col">Date</th></tr></thead><tbody>{(data.movements??[]).map(movement=><tr key={str(movement.id)}><td>{str(movement.sku)}</td><td>{num(movement.delta)>0?"+":""}{num(movement.delta)}</td><td>{num(movement.quantity_after)}</td><td>{str(movement.created_at).slice(0,10)}</td></tr>)}</tbody></table></div>{!data.movements?.length&&<Empty message="No stock movements."/>}</Panel>
   </>;
 }
 import { randomUUID } from "node:crypto";
