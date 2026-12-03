@@ -6,7 +6,7 @@ import { DashboardShell } from "./shell";
 import { Overview } from "./overview";
 
 const labels:Record<Section,string>={overview:"Overview",products:"Products",inventory:"Inventory",orders:"Orders",customers:"Customers",delivery:"Delivery",settings:"Settings"};
-const descriptions:Record<Section,string>={overview:"Monitor store performance and keep operations moving.",products:"Curate and manage the product collection.",inventory:"Manage confirmed stock and pricing.",orders:"From order placement to fulfillment.",customers:"Build a clear picture of actual customer activity.",delivery:"Manage service areas and delivery fees.",settings:"Control your private operational preferences."};
+const descriptions:Record<Section,string>={overview:"Your sales, catalog and daily store operations.",products:"Curate and manage the product collection.",inventory:"Manage confirmed stock and pricing.",orders:"From order placement to fulfillment.",customers:"Build a clear picture of actual customer activity.",delivery:"Manage service areas and delivery fees.",settings:"Control your private operational preferences."};
 
 function href(params:WorkspaceQuery,overrides:Partial<WorkspaceQuery>={}) {
   const query={...params,...overrides};
