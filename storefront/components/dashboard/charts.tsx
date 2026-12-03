@@ -26,9 +26,9 @@ function Plot({daily,kind}:{daily:Day[];kind:"paid"|"orders"}){
  const money=kind==="paid";
  const hasValues=daily.some(day=>day[kind]>0);
  const top=axisTop(Math.max(0,...daily.map(day=>day[kind])),money?2500:1);
- const left=42,right=Math.max(left+80,width-12),height=164;
+ const left=42,right=Math.max(left+80,width-12),height=192;
  const x=(i:number)=>left+(i+.5)*(right-left)/Math.max(1,daily.length);
- const y=(value:number)=>height-value/top*140;
+ const y=(value:number)=>height-value/top*164;
  const points=daily.map((day,i)=>[x(i),y(day[kind])]);
  const line=points.map(([px,py],i)=>(i?"L":"M")+px+" "+py).join(" ");
  const active=hovered??selected;
@@ -44,14 +44,14 @@ function Plot({daily,kind}:{daily:Day[];kind:"paid"|"orders"}){
  return <figure className="dw-plot">
  <div className="dw-plot-readout"><strong>{money?formatPkr(total):total.toLocaleString("en-PK")}</strong><span>{value?formatDay(value.day):"Selected period"}</span></div>
  <div className="dw-chart-frame" ref={frame}>
- <svg className="dw-chart-svg" viewBox={"0 0 "+width+" 194"} role="img" onPointerMove={event=>{if(event.pointerType==="mouse"||event.pointerType==="pen")setHovered(pickDay(event));}} onPointerLeave={()=>setHovered(null)} onPointerUp={event=>{if(event.pointerType!=="mouse"){setSelected(pickDay(event));setHovered(null);}}} aria-label={(money?"Paid order totals by order date":"Orders by date")+(hasValues?"":": all recorded values are zero")}>
+ <svg className="dw-chart-svg" viewBox={"0 0 "+width+" 222"} role="img" onPointerMove={event=>{if(event.pointerType==="mouse"||event.pointerType==="pen")setHovered(pickDay(event));}} onPointerLeave={()=>setHovered(null)} onPointerUp={event=>{if(event.pointerType!=="mouse"){setSelected(pickDay(event));setHovered(null);}}} aria-label={(money?"Paid order totals by order date":"Orders by date")+(hasValues?"":": all recorded values are zero")}>
  <defs><linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--gold)" stopOpacity=".28"/><stop offset="1" stopColor="var(--gold)" stopOpacity=".03"/></linearGradient></defs>
  {[0,1,2,3,4].map(i=>{const v=top*i/4;return <g key={i}><line className={i===0?"dw-baseline":"dw-gridline"} x1={left} x2={right} y1={y(v)} y2={y(v)}/><text className="dw-chart-tick" x={left-9} y={y(v)+4} textAnchor="end">{compact.format(money?v/100:v)}</text></g>;})}
  {money&&points.length>0&&<><path d={line+" L "+points.at(-1)![0]+" "+height+" L "+points[0][0]+" "+height+" Z"} fill={"url(#"+fillId+")"}/><path d={line} className="dw-chart-line"/></>}
  {!money&&daily.map((day,i)=>day.orders>0?<rect className="dw-chart-bar" key={day.day} x={x(i)-(right-left)/Math.max(1,daily.length)*.31} y={y(day.orders)} width={(right-left)/Math.max(1,daily.length)*.62} height={height-y(day.orders)} rx="2"/>:null)}
  {!money&&!hasValues&&daily.length>0&&<path className="dw-chart-line" d={"M"+left+" "+height+" H"+right}/>}
- {value&&active!==null&&<><line className="dw-chart-cursor" x1={x(active)} x2={x(active)} y1="24" y2={height}/><circle className="dw-chart-dot" cx={x(active)} cy={y(value[kind])} r="4"/><g className="dw-chart-tooltip" aria-hidden="true" transform={"translate("+Math.max(left,Math.min(right-142,x(active)-71))+" 3)"}><rect width="142" height="39" rx="7"/><text x="9" y="15">{formatDay(value.day)}</text><text x="9" y="29">{money?formatPkr(value.paid):value.orders.toLocaleString("en-PK")+" orders"}</text></g></>}
- {labelIndexes.map(i=><text key={daily[i].day} className="dw-chart-tick" x={x(i)} y="185" textAnchor={i===0?"start":i===daily.length-1?"end":"middle"}>{formatDay(daily[i].day)}</text>)}
+ {value&&active!==null&&<><line className="dw-chart-cursor" x1={x(active)} x2={x(active)} y1="28" y2={height}/><circle className="dw-chart-dot" cx={x(active)} cy={y(value[kind])} r="4"/><g className="dw-chart-tooltip" aria-hidden="true" transform={"translate("+Math.max(left,Math.min(right-142,x(active)-71))+" 3)"}><rect width="142" height="39" rx="7"/><text x="9" y="15">{formatDay(value.day)}</text><text x="9" y="29">{money?formatPkr(value.paid):value.orders.toLocaleString("en-PK")+" orders"}</text></g></>}
+ {labelIndexes.map(i=><text key={daily[i].day} className="dw-chart-tick" x={x(i)} y="214" textAnchor={i===0?"start":i===daily.length-1?"end":"middle"}>{formatDay(daily[i].day)}</text>)}
  </svg>
  {!hasValues&&active===null&&<div className="dw-chart-zero"><span>{money?"No paid orders yet":"No orders yet"}</span></div>}
  </div>
@@ -59,8 +59,11 @@ function Plot({daily,kind}:{daily:Day[];kind:"paid"|"orders"}){
  </figure>;
 }
 export function WorkspaceCharts({daily}:{daily:Day[]}) {
- return <div className="dw-chart-grid ow-panel">
- <section className="dw-chart-panel"><header className="dw-panel-head"><div><h2>Revenue trend</h2><p>Paid order totals · PKR</p></div><span className="dw-chart-key"><i/> Paid total</span></header><Plot daily={daily} kind="paid"/></section>
- <section className="dw-chart-panel"><header className="dw-panel-head"><div><h2>Order activity</h2><p>All orders, including cancellations</p></div><span className="dw-chart-key"><i/> Orders</span></header><Plot daily={daily} kind="orders"/></section>
- </div>;
+ const [kind,setKind]=useState<"paid"|"orders">("paid");
+ const money=kind==="paid";
+ return <section className="ow-panel dw-chart-grid" aria-labelledby="dw-performance-title">
+  <header className="dw-panel-head dw-analysis-head"><div><span className="dw-section-label">Performance</span><h2 id="dw-performance-title">Sales analytics</h2></div><div className="dw-chart-switch" role="group" aria-label="Chart metric"><button type="button" aria-pressed={money} onClick={()=>setKind("paid")}>Revenue</button><button type="button" aria-pressed={!money} onClick={()=>setKind("orders")}>Orders</button></div></header>
+  <div className="dw-chart-panel"><div className="dw-chart-context"><span>{money?"Paid order totals · by order date":"Orders placed · including cancellations"}</span><span className="dw-chart-key"><i/> {money?"PKR":"Orders"}</span></div><Plot key={kind} daily={daily} kind={kind}/></div>
+  <p className="dw-chart-note">{money?"Paid, non-cancelled orders only.":"Counts reflect all orders placed in the selected period."} <span>Choose a date or explore the plot.</span></p>
+ </section>;
 }
