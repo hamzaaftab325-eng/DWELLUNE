@@ -24,17 +24,17 @@ export function DashboardShell({section,children}:{section:Section;children:Reac
  return <div className="dw-admin ow-shell">
    <aside className="dw-sidebar" aria-label="Workspace navigation">
      <Link href="/owner" className="dw-brand"><span className="dw-brand-mark" aria-hidden="true">D</span><span><strong>Dwellune</strong><small>Commerce studio</small></span></Link>
-     <div className="dw-store"><span className="dw-store-mark"><DashboardIcon name="products"/></span><div><strong>Pakistan store</strong><small>Owner workspace</small></div></div>
+     <div className="dw-store"><span className="dw-store-mark"><DashboardIcon name="products"/></span><div><strong>Pakistan store</strong><small>PKR · Owner workspace</small></div></div>
      <nav aria-label="Owner workspace">{navigation.map(group=><div className="dw-nav-group" key={group.label}><p>{group.label}</p>{group.items.map(item=><Link href={sectionHref(item.section)} key={item.section} aria-current={section===item.section?"page":undefined}><DashboardIcon name={item.section}/><span>{item.label}</span>{section===item.section&&<span className="dw-nav-dot" aria-hidden="true"/>}</Link>)}</div>)}</nav>
-     <div className="dw-sidebar-bottom"><Link href="/"><DashboardIcon name="external"/> View storefront</Link><p>The Details That Make a Home</p></div>
+     <div className="dw-sidebar-bottom"><Link href="/"><DashboardIcon name="external"/> View storefront</Link><div className="dw-owner-profile"><span className="dw-owner-avatar" aria-hidden="true">O</span><span><strong>Owner</strong><small>Store administration</small></span></div></div>
    </aside>
    <div className="dw-stage">
      <header className="dw-topbar">
        <div className="dw-top-left"><button className="dw-icon-button dw-menu-button" type="button" aria-label="Open workspace navigation" onClick={()=>menu.current?.showModal()}><DashboardIcon name="menu"/></button><Link className="dw-mobile-brand" href="/owner">Dwellune</Link><span className="dw-breadcrumb">Workspace <span aria-hidden="true">/</span> <strong>{current?.label}</strong></span></div>
-       <div className="dw-top-actions"><button className="dw-command" type="button" onClick={openSearch} aria-keyshortcuts="Control+k Meta+k"><DashboardIcon name="search"/><span>Search workspace</span></button><span className="dw-currency">PKR</span><form action="/owner/session" method="post"><input type="hidden" name="action" value="sign-out"/><button className="dw-icon-button dw-signout" type="submit" aria-label="Sign out"><DashboardIcon name="logout"/><span>Sign out</span></button></form></div>
+       <div className="dw-top-actions"><button className="dw-command" type="button" onClick={openSearch} aria-keyshortcuts="Control+k Meta+k"><DashboardIcon name="search"/><span>Search workspace</span></button><form action="/owner/session" method="post"><input type="hidden" name="action" value="sign-out"/><button className="dw-icon-button dw-signout" type="submit" aria-label="Sign out"><DashboardIcon name="logout"/><span>Sign out</span></button></form></div>
      </header>
      <div className="ow-content">{children}</div>
-     <footer className="dw-footer"><span>Dwellune commerce workspace</span><span>Pakistan · Asia/Karachi</span></footer>
+     <footer className="dw-footer"><span>Dwellune commerce studio</span><span>Reporting time · Asia/Karachi</span></footer>
    </div>
    <dialog ref={search} className="dw-dialog" aria-labelledby="dw-search-title" onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();search.current?.close();}}} onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close();}}>
      <div className="dw-dialog-body"><div className="dw-dialog-head"><h2 id="dw-search-title">Go to workspace</h2><button className="dw-icon-button" type="button" aria-label="Close search" onClick={()=>search.current?.close()}><DashboardIcon name="close"/></button></div>

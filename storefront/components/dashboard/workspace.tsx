@@ -6,7 +6,7 @@ import { DashboardShell } from "./shell";
 import { Overview } from "./overview";
 
 const labels:Record<Section,string>={overview:"Overview",products:"Products",inventory:"Inventory",orders:"Orders",customers:"Customers",delivery:"Delivery",settings:"Settings"};
-const descriptions:Record<Section,string>={overview:"A clear picture of your store, from sales to daily operations.",products:"Curate and manage the product collection.",inventory:"Manage confirmed stock and pricing.",orders:"From order placement to fulfillment.",customers:"Build a clear picture of actual customer activity.",delivery:"Manage service areas and delivery fees.",settings:"Control your private operational preferences."};
+const descriptions:Record<Section,string>={overview:"Monitor store performance and keep operations moving.",products:"Curate and manage the product collection.",inventory:"Manage confirmed stock and pricing.",orders:"From order placement to fulfillment.",customers:"Build a clear picture of actual customer activity.",delivery:"Manage service areas and delivery fees.",settings:"Control your private operational preferences."};
 
 function href(params:WorkspaceQuery,overrides:Partial<WorkspaceQuery>={}) {
   const query={...params,...overrides};
@@ -31,7 +31,7 @@ function SearchControls({params}:{params:WorkspaceQuery}) {
 const messages:Record<string,string>={saved:"Changes saved.",invalid:"Update rejected. Check the fields and publication requirements.",denied:"Your owner session expired or access was denied. Sign in again.",unavailable:"The update could not be confirmed. Refresh the workspace before retrying.",upload_failed:"Image upload failed. Check the file and retry.",media_config:"Cloudinary is not configured on this deployment. Ask the owner to configure its server credentials.",media_pending:"The image upload may have succeeded, but attachment could not be confirmed. Check the gallery before retrying.",media_unlinked:"The image was unlinked, but storage cleanup could not be confirmed."};
 export function OwnerWorkspace({data,params,result}:{data:Workspace;params:WorkspaceQuery;result?:string}) {
   const {section,offset}=params;
-  return <DashboardShell section={section}><header className="ow-heading"><div><p className="ow-eyebrow">{section==="overview"?"Store performance":"Commerce workspace"}</p><h1>{labels[section]}</h1><p>{descriptions[section]}</p></div><span className="ow-market">Pakistan · PKR</span></header>
+  return <DashboardShell section={section}><header className="ow-heading"><div><p className="ow-eyebrow">{section==="overview"?"Commerce / Analytics":"Commerce workspace"}</p><h1>{labels[section]}</h1><p>{descriptions[section]}</p></div></header>
       {result&&Object.hasOwn(messages,result)&&<p role="status" className="ow-notice" data-success={result==="saved"}>{messages[result]}</p>}
       <SearchControls params={params}/>
       {section==="overview"?<Overview data={data} params={params}/>:section==="products"?<Products data={data}/>:section==="inventory"?<Inventory data={data}/>:section==="orders"?<Orders data={data}/>:section==="customers"?<Customers data={data}/>:section==="delivery"?<Delivery data={data}/>:<Settings data={data}/>}
