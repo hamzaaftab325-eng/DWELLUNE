@@ -112,10 +112,22 @@ function AIAssist({draft,onApply,disabled}:{draft:Draft;onApply:(d:Draft)=>void;
  }
  return <details className="ps-details"><summary>AI-assisted draft import</summary><p>Use your connected AI assistant to generate content and images from verified source facts. This editor imports the resulting draft for review; it does not call a paid AI API.</p><label className="ow-field"><span>Assistant prompt</span><textarea value={prompt} readOnly rows={3}/></label><button type="button" className="ow-secondary" onClick={async()=>{try{await navigator.clipboard.writeText(prompt);setMessage("Prompt copied.");}catch{setMessage("Select and copy the prompt above.");}}}>Copy prompt</button><label className="ow-field"><span>AI draft JSON</span><textarea value={manifest} disabled={disabled} onChange={e=>setManifest(e.target.value)} rows={5} maxLength={12000} placeholder='{"name":"…","slug":"…","description":"…","seo_title":"…","seo_description":"…","specifications":{}}'/></label><button type="button" className="ow-secondary" onClick={apply} disabled={disabled||!manifest.trim()}>Import into editor</button>{message&&<p role="status">{message}</p>}</details>;
 }
+type EditorSection="information"|"specifications"|"media"|"pricing"|"seo"|"ai"|"publication";
+const editorSections: {id:EditorSection;label:string;icon:string}[]=[
+ {id:"information",label:"Details",icon:"products"},{id:"media",label:"Media",icon:"overview"},{id:"pricing",label:"Pricing & stock",icon:"money"},{id:"specifications",label:"Specifications",icon:"orders"},{id:"seo",label:"SEO",icon:"search"},{id:"ai",label:"AI assistant",icon:"settings"},{id:"publication",label:"Publication",icon:"check"}
+];
+function EditorPanel({id,active,children}:{id:EditorSection;active:EditorSection;children:ReactNode}){
+ return <section role="tabpanel" id={"ps-panel-"+id} aria-labelledby={"ps-tab-"+id} hidden={active!==id} tabIndex={0}>{children}</section>;
+}
 function ProductEditor({product,categories}:{product:Row;categories:Row[]}){
  const id=str(product.id),existing=Boolean(id),status=str(product.status)||"draft",locked=status==="published";
  const router=useRouter(),[draft,setDraft]=useState(()=>draftFrom(product)),[baseline,setBaseline]=useState(()=>JSON.stringify(draftFrom(product))),[notice,setNotice]=useState<Notice|null>(null),[busy,setBusy]=useState(false),[verified,setVerified]=useState(false),[slugEdited,setSlugEdited]=useState(existing);
+ const [section,setSection]=useState<EditorSection>("information");
+ const tabs=useRef<HTMLDivElement>(null);
+ const availableSections=editorSections.filter(item=>existing||!["media","pricing","publication"].includes(item.id));
  const dirty=JSON.stringify(draft)!==baseline;
+ const selectSection=(next:EditorSection)=>{setSection(next);setNotice(null);};
+ const navigateTab=(next:EditorSection)=>{selectSection(next);requestAnimationFrame(()=>tabs.current?.querySelector<HTMLElement>("#ps-tab-"+next)?.focus());};
  const media=rows(product.media),variants=rows(product.variants);
  const active=variants.filter(v=>v.is_active===true);
  const checks=[
@@ -139,10 +151,13 @@ function ProductEditor({product,categories}:{product:Row;categories:Row[]}){
  },[dirty]);
  const update=(key:Exclude<keyof Draft,"specs">,value:string)=>setDraft(d=>({...d,[key]:value}));
  const save=async(e:FormEvent<HTMLFormElement>)=>{
-  e.preventDefault();setBusy(true);setNotice(null);
+  e.preventDefault();if(locked||busy)return;setNotice(null);
+  if(!draft.name.trim()||!categories.some(c=>str(c.id)===draft.category_id&&c.is_active===true)){setSection("information");setNotice({message:"Enter a product title and choose an active category.",error:true});return;}
+  if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(draft.slug)){setSection("seo");setNotice({message:"Enter a valid URL handle using lowercase letters, numbers and hyphens.",error:true});return;}
+  setBusy(true);
   try{
    const specs=draft.specs.filter(v=>v.label.trim()||v.value.trim());
-   if(specs.some(v=>!v.label.trim()||!v.value.trim())||new Set(specs.map(v=>v.label.trim())).size!==specs.length)throw {message:"Complete each specification and use unique labels."};
+   if(specs.some(v=>!v.label.trim()||!v.value.trim())||new Set(specs.map(v=>v.label.trim())).size!==specs.length){setSection("specifications");throw {message:"Complete each specification and use unique labels."};}
    const {specs:unused,...fields}=draft;void unused;
    const r=await mutate("save",{...fields,id:id||null,specifications:Object.fromEntries(specs.map(v=>[v.label.trim(),v.value.trim()]))});
    setBaseline(JSON.stringify(draft));setNotice({message:"Product draft saved."});
@@ -155,55 +170,70 @@ function ProductEditor({product,categories}:{product:Row;categories:Row[]}){
   try{const result=await mutate(kind,payload);setNotice({message:kind==="status"?"Product status updated.":result.message});if(kind!=="validate")setVerified(false);if(kind==="duplicate"&&result.id)router.push(editorUrl(result.id));else if(kind!=="validate")router.refresh();}
   catch(e){setNotice(failure(e));}finally{setBusy(false);}
  }
- return <>
-  <header className="ow-heading ps-heading"><div><Link className="ps-back" href={catalogUrl}>← Products</Link><p className="ow-eyebrow">Commerce / Product editor</p><h1>{existing?str(product.name):"Add product"}</h1><p>{existing?"Manage the saved product and publication requirements.":"Create a private draft before adding media and variants."}</p></div><div className="ps-header-actions"><Status value={status}/><button form="ps-product-form" className="ow-primary" type="submit" disabled={busy||locked}>{busy?"Saving…":existing?"Save changes":"Create draft"}</button></div></header>
-  {locked&&<div className="ps-notice" role="status"><DashboardIcon name="alert"/><span>Published product. Unpublish before changing product facts, pricing or media.</span></div>}
-  {dirty&&<div className="ps-unsaved" role="status">Unsaved changes <button className="ps-text-button" type="button" onClick={()=>setDraft(JSON.parse(baseline) as Draft)}>Discard</button></div>}
+ return <div className="ps-studio">
+  <header className="ps-studio-header">
+   <div className="ps-studio-identity"><Link className="ps-back ps-back-icon" href={catalogUrl} aria-label="Back to products">←</Link><div><p className="ow-eyebrow">Catalog / Product editor</p><h1>{existing?str(product.name):"Add product"}</h1><div className="ps-identity-meta"><Status value={status}/><span>{existing?str(product.slug):"New private draft"}</span></div></div></div>
+   <div className="ps-header-actions">{locked?<><Link className="ow-secondary ps-action" href={"/products/"+str(product.slug)} target="_blank">View store <DashboardIcon name="external"/></Link><button className="ow-primary" type="button" disabled={busy} onClick={()=>{if(window.confirm("Move this product to draft? It will temporarily be hidden from the storefront while you edit it."))void action("status",{id,status:"draft"});}}>Edit product</button></>:<button form="ps-product-form" className="ow-primary" type="submit" disabled={busy||existing&&!dirty}>{busy?"Saving…":existing?"Save changes":"Create draft"}</button>}</div>
+  </header>
+  {dirty&&<div className="ps-unsaved" role="status"><span><DashboardIcon name="clock"/> Unsaved changes</span><button className="ps-text-button" type="button" onClick={()=>setDraft(JSON.parse(baseline) as Draft)}>Discard changes</button></div>}
   <NoticeBar notice={notice}/>
-  <nav className="ps-editor-nav ow-panel" aria-label="Product editor sections"><a href="#ps-information">Information</a><a href="#ps-specifications">Specifications</a><a href="#ps-seo">SEO</a>{existing&&<><a href="#ps-media">Media</a><a href="#ps-pricing">Pricing</a></>}</nav>
-  <div className="ps-editor-grid"><div className="ps-editor-main">
-  <form id="ps-product-form" onSubmit={save}><fieldset disabled={busy||locked}>
-   <Card id="ps-information" title="Product information" description="Enter factual product details.">
+  <div className="ps-editor-tabs" role="tablist" aria-label="Product editor sections" ref={tabs} onKeyDown={event=>{const current=availableSections.findIndex(item=>item.id===section);const next=event.key==="ArrowRight"?(current+1)%availableSections.length:event.key==="ArrowLeft"?(current-1+availableSections.length)%availableSections.length:event.key==="Home"?0:event.key==="End"?availableSections.length-1:-1;if(next>=0){event.preventDefault();navigateTab(availableSections[next].id);}}}>
+   {availableSections.map(item=><button type="button" role="tab" key={item.id} id={"ps-tab-"+item.id} aria-controls={"ps-panel-"+item.id} aria-selected={section===item.id} tabIndex={section===item.id?0:-1} onClick={()=>selectSection(item.id)}><DashboardIcon name={item.icon}/><span>{item.label}</span></button>)}
+  </div>
+  <div className="ps-studio-layout">
+   <div className="ps-editor-main">
+    <form id="ps-product-form" noValidate onSubmit={save}><fieldset disabled={busy||locked}>
+     <EditorPanel id="information" active={section}>{locked?<Card title="Product details" description="Currently visible in the storefront."><dl className="ps-facts"><div><dt>Product title</dt><dd>{str(product.name)}</dd></div><div><dt>Category</dt><dd>{str(product.category_name)||"Not set"}</dd></div><div><dt>Description</dt><dd className="ps-description-text">{str(product.description)||"No description"}</dd></div></dl></Card>:<Card id="ps-information" title="Product information" description="The customer-facing title, description and collection.">
     {textField("Product title","name",draft.name,value=>setDraft(d=>({...d,name:value,slug:slugEdited?d.slug:slugify(value)})),200,true)}
     <label className="ow-field"><span>Category</span><select name="category_id" aria-label="Category" value={draft.category_id} onChange={e=>update("category_id",e.target.value)} required><option value="">Choose category</option>{categories.map(c=><option key={str(c.id)} value={str(c.id)} disabled={c.is_active!==true}>{str(c.name)}{c.is_active===true?"":" (inactive)"}</option>)}</select></label><Description value={draft.description} onChange={v=>update("description",v)} disabled={busy||locked}/>
-   </Card>
-   <Card id="ps-specifications" title="Specifications" description="Add verified product attributes, such as dimensions or material.">
+   </Card>}</EditorPanel>
+     <EditorPanel id="specifications" active={section}>{locked?<Card title="Specifications"><dl className="ps-facts">{draft.specs.length?draft.specs.map((item,i)=><div key={i}><dt>{item.label}</dt><dd>{item.value}</dd></div>):<div><dt>Attributes</dt><dd>No specifications added.</dd></div>}</dl></Card>:<Card id="ps-specifications" title="Specifications" description="Add verified product attributes, such as dimensions or material.">
     {draft.specs.map((spec,i)=><div className="ps-spec-row" key={i}><label className="ow-field"><span>Attribute {i+1}</span><input value={spec.label} maxLength={100} onChange={e=>setDraft(d=>({...d,specs:d.specs.map((v,j)=>j===i?{...v,label:e.target.value}:v)}))}/></label><label className="ow-field"><span>Value {i+1}</span><input value={spec.value} maxLength={500} onChange={e=>setDraft(d=>({...d,specs:d.specs.map((v,j)=>j===i?{...v,value:e.target.value}:v)}))}/></label><button type="button" className="ow-secondary" aria-label={"Remove specification "+(i+1)} onClick={()=>setDraft(d=>({...d,specs:d.specs.filter((_,j)=>j!==i)}))}>Remove</button></div>)}
     <button className="ow-secondary" type="button" disabled={draft.specs.length>=40} onClick={()=>setDraft(d=>({...d,specs:[...d.specs,{label:"",value:""}]}))}>+ Add specification</button>
-   </Card>
-   <Card id="ps-seo" title="Search engine listing" description="Review the title, meta description and product URL.">
+   </Card>}</EditorPanel>
+     <EditorPanel id="seo" active={section}>{locked?<Card title="Search engine listing"><div className="ps-seo-preview"><small>Search preview</small><strong>{draft.seo_title}</strong><span>/products/{draft.slug}</span><p>{draft.seo_description}</p></div><dl className="ps-facts"><div><dt>SEO title</dt><dd>{draft.seo_title}</dd></div><div><dt>Meta description</dt><dd>{draft.seo_description}</dd></div><div><dt>URL handle</dt><dd>{draft.slug}</dd></div></dl></Card>:<Card id="ps-seo" title="Search engine listing" description="Review the title, meta description and product URL.">
     <div className="ps-seo-preview"><small>Product search preview</small><strong>{draft.seo_title||draft.name||"Product title"}</strong><span>/products/{draft.slug||"product-handle"}</span><p>{draft.seo_description||"Add a concise product summary for search engines."}</p></div>
     {textField("SEO title","seo_title",draft.seo_title,v=>update("seo_title",v),120)}<small>{draft.seo_title.length}/120 · Aim for about 50–60 characters.</small>
     <label className="ow-field"><span>Meta description</span><textarea rows={3} maxLength={320} value={draft.seo_description} onChange={e=>update("seo_description",e.target.value)}/><small>{draft.seo_description.length}/320 · Aim for about 150–160 characters.</small></label>
     {textField("URL handle","slug",draft.slug,v=>{setSlugEdited(true);update("slug",v);},100,true)}
     <button type="button" className="ow-secondary" onClick={()=>setDraft(d=>({...d,seo_title:d.seo_title||d.name.slice(0,120),seo_description:d.seo_description||d.description.trim().replace(/\s+/g," ").slice(0,160)}))}>Prepare SEO from product text</button>
-   </Card>
-
-  </fieldset></form>
-  {existing?<><MediaPanel product={product} disabled={busy||dirty||locked} refresh={()=>router.refresh()}/><VariantsPanel product={product} disabled={busy||dirty||locked} refresh={()=>router.refresh()}/></>:<Card title="Media, pricing and inventory" description="Save the first draft to unlock image uploads and variant configuration."/>}
-  </div><aside className="ps-editor-aside">
-   <Card title="Publication" className="ps-publication" description="Review saved data before publishing.">
-    <div className="ps-readiness"><strong>{checks.filter(([,ok])=>ok).length} of {checks.length} requirements</strong><progress value={checks.filter(([,ok])=>ok).length} max={checks.length}/></div>
+   </Card>}</EditorPanel>
+    </fieldset></form>
+    {existing&&<><EditorPanel id="media" active={section}><MediaPanel product={product} disabled={busy||dirty||locked} readOnly={locked} refresh={()=>router.refresh()}/></EditorPanel><EditorPanel id="pricing" active={section}><VariantsPanel product={product} disabled={busy||dirty||locked} readOnly={locked} refresh={()=>router.refresh()}/></EditorPanel></>}
+    <EditorPanel id="ai" active={section}>{locked?<Card title="AI assistant" description="Move this product to draft before applying AI-generated changes."><p className="ps-hint">The existing product stays unchanged until you review and save an edited draft.</p></Card>:<Card title="AI assistance"><AIAssist draft={draft} onApply={d=>{setDraft(d);setSlugEdited(true);}} disabled={busy||locked}/></Card>}</EditorPanel>
+    {existing&&<EditorPanel id="publication" active={section}><Card title="Publication" className="ps-publication" description="Review the saved product, media, pricing and inventory before making it available.">
+    <div className="ps-readiness"><strong>{checks.filter(([,ok])=>ok).length} of {checks.length} requirements</strong><progress aria-label="Saved product publication requirements" value={checks.filter(([,ok])=>ok).length} max={checks.length}/></div>
     <ul className="ps-checklist">{checks.map(([label,ok])=><li key={label} data-ready={ok}><DashboardIcon name={ok?"check":"alert"}/><span>{label}</span><small>{ok?"Ready":"Required"}</small></li>)}</ul>
     <p className="ps-hint">Attached images are checked for delivery at publication. Zero stock is allowed when confirmed.</p>{media.some(m=>m.storage_exists===false)&&<p className="ps-hint" role="alert">An attached image file is missing. Upload a replacement and remove the broken record.</p>}
     {existing&&<button className="ow-secondary ps-full" type="button" disabled={busy||dirty} onClick={()=>action("validate",{id})}>Check publication readiness</button>}
     {existing&&status!=="published"&&<><label className="ow-check ps-verify"><input type="checkbox" checked={verified} onChange={e=>setVerified(e.target.checked)}/> I verified actual product facts, images, price and stock.</label><button className="ow-primary ps-full" type="button" disabled={busy||dirty||!verified||checks.some(([,ok])=>!ok)} onClick={()=>action("status",{id,status:"published",verified:true})}>Publish product</button></>}
     {existing&&status==="published"&&<><Link className="ow-secondary ps-action ps-full" href={"/products/"+str(product.slug)} target="_blank">View storefront <DashboardIcon name="external"/></Link><button className="ow-secondary ps-full" type="button" disabled={busy} onClick={()=>action("status",{id,status:"draft"})}>Unpublish to draft</button></>}
     {existing&&status==="archived"&&<button type="button" className="ow-secondary ps-full" disabled={busy||dirty} onClick={()=>action("status",{id,status:"draft"})}>Restore draft</button>}
-   </Card>
-   <Card title="Product preview" className="ps-preview-card"><Thumb key={str(media[0]?.path)} media={media[0]} large/><h3>{draft.name||"Untitled product"}</h3><p>{currency(product.price_minor)}</p><small>Private editor preview · not a live listing</small></Card>
-   <Card title="AI assistance"><AIAssist draft={draft} onApply={d=>{setDraft(d);setSlugEdited(true);}} disabled={busy||locked}/></Card>
-   {existing&&<Card title="Product actions"><button className="ow-secondary ps-full" type="button" disabled={busy||dirty} onClick={()=>action("duplicate",{id})}>Duplicate as draft</button><small>Copies product text only, not media, price or stock.</small>{status!=="archived"&&<button className="ow-danger ps-full" type="button" disabled={busy||dirty} onClick={()=>{if(window.confirm("Archive this product and remove it from the storefront?"))void action("status",{id,status:"archived"});}}>Archive product</button>}</Card>}
-  </aside></div>
- </>;
+   </Card>{existing&&<Card title="Product actions"><button className="ow-secondary ps-full" type="button" disabled={busy||dirty} onClick={()=>action("duplicate",{id})}>Duplicate as draft</button><small>Copies product text only, not media, price or stock.</small>{status!=="archived"&&<button className="ow-danger ps-full" type="button" disabled={busy||dirty} onClick={()=>{if(window.confirm("Archive this product and remove it from the storefront?"))void action("status",{id,status:"archived"});}}>Archive product</button>}</Card>}</EditorPanel>}
+   </div>
+   <aside className="ps-studio-aside" aria-label="Product summary">
+    <Card title="Product summary" className="ps-summary-card">
+     <div className="ps-summary-product"><Thumb key={str(media[0]?.path)} media={media[0]} large/><div><h3>{draft.name||"Untitled product"}</h3><strong>{currency(product.price_minor)}</strong><small>{str(product.category_name)||categories.find(c=>str(c.id)===draft.category_id)?.name as string||"No category"}</small></div></div>
+     <div className="ps-summary-stats"><button type="button" disabled={!existing} onClick={()=>navigateTab("media")}><span>Images</span><strong>{media.length}</strong></button><button type="button" disabled={!existing} onClick={()=>navigateTab("pricing")}><span>Variants</span><strong>{variants.length}</strong></button></div>
+     <div className="ps-summary-readiness"><div><strong>Publication readiness</strong><span>{checks.filter(([,ok])=>ok).length}/{checks.length}</span></div><progress aria-label="Publication requirements completed" value={checks.filter(([,ok])=>ok).length} max={checks.length}/><p>{locked?"Published to storefront":existing?"Saved data requirements":"Save a draft to add media and pricing."}</p>{existing&&<button type="button" className="ow-secondary ps-full" onClick={()=>navigateTab("publication")}>Manage publication <DashboardIcon name="arrow"/></button>}</div>
+    </Card>
+    {locked&&<div className="ps-readonly-note"><DashboardIcon name="check"/><div><strong>Live product</strong><p>Use Edit product to move it to draft safely. No live details are changed until you choose to do so.</p></div></div>}
+    {!existing&&<div className="ps-readonly-note"><DashboardIcon name="alert"/><div><strong>Start with the essentials</strong><p>Save the title and category first. Media, pricing and publication unlock after creation.</p></div></div>}
+   </aside>
+  </div>
+ </div>;
 }
+
 function sendMedia(form:FormData,onProgress:(n:number)=>void):Promise<string>{
  return new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();xhr.open("POST","/owner/media");xhr.setRequestHeader("Accept","application/json");xhr.timeout=60000;xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(Math.round(e.loaded/e.total*100));};xhr.onload=()=>{try{const value=JSON.parse(xhr.responseText) as {result?:string};if(value.result)resolve(value.result);else reject(Error());}catch{reject(Error());}};xhr.onerror=()=>reject(Error());xhr.ontimeout=()=>reject(Error());xhr.send(form);});
 }
-function MediaPanel({product,disabled,refresh}:{product:Row;disabled:boolean;refresh:()=>void}){
+function MediaPanel({product,disabled,readOnly,refresh}:{product:Row;disabled:boolean;readOnly:boolean;refresh:()=>void}){
  const media=rows(product.media),id=str(product.id);
  const [files,setFiles]=useState<File[]>([]),[alt,setAlt]=useState(""),[busy,setBusy]=useState(false),[progress,setProgress]=useState(0),[notice,setNotice]=useState<Notice|null>(null);
  const input=useRef<HTMLInputElement>(null);
+ const [selectedImage,setSelectedImage]=useState<string|null>(null);
+ const inspected=media.find(m=>str(m.id)===selectedImage);
+ const inspectedIndex=media.findIndex(m=>str(m.id)===selectedImage);
  function choose(items:File[]){const valid=items.filter(f=>["image/png","image/jpeg","image/webp"].includes(f.type)&&f.size>=16&&f.size<=3500000);setFiles(valid.slice(0,Math.max(0,100-media.length)));setNotice(valid.length!==items.length?{message:"Unsupported or oversized files were excluded. Use PNG, JPEG or WebP under 3.5 MB.",error:true}:null);}
  async function upload(){
   if(!files.length||!alt.trim())return;setBusy(true);setNotice(null);setProgress(0);let completed=0;
@@ -213,12 +243,14 @@ function MediaPanel({product,disabled,refresh}:{product:Row;disabled:boolean;ref
  async function change(action:string,data:object){setBusy(true);setNotice(null);try{await mutate(action,data);setNotice({message:"Gallery updated."});refresh();}catch(e){setNotice(failure(e));}finally{setBusy(false);}}
  async function remove(image:Row){if(!window.confirm("Remove this image from the product and storage?"))return;setBusy(true);try{const form=new FormData();form.set("action","remove");form.set("id",str(image.id));const r=await sendMedia(form,()=>{});setNotice(r==="saved"?{message:"Image removed."}:{message:r==="media_unlinked"?"Image unlinked; storage cleanup could not be confirmed.":"Image removal rejected.",error:true});refresh();}catch(e){setNotice(failure(e));}finally{setBusy(false);}}
  function reorder(index:number,delta:number){const ids=media.map(m=>str(m.id));const next=index+delta;if(next<0||next>=ids.length)return;[ids[index],ids[next]]=[ids[next],ids[index]];void change("reorder",{product_id:id,ids});}
- return <Card id="ps-media" title="Media gallery" description="Secure owner previews · Cloudinary delivery in production. To replace a photo, upload the replacement, reorder, then remove the old image."><NoticeBar notice={notice}/>
- {media.length?<div className="ps-media-grid">{media.map((image,index)=><article className="ps-media-card" key={str(image.id)}><Thumb key={str(image.path)} media={image} large/><div className="ps-media-caption"><strong>{index===0?"Featured image":"Image "+(index+1)}</strong><small>{image.storage_exists===false?"File missing":str(image.provider)}</small></div><form onSubmit={e=>{e.preventDefault();void change("media_alt",{product_id:id,id:str(image.id),alt_text:new FormData(e.currentTarget).get("alt")});}}><label className="ow-field"><span>Alt text</span><input name="alt" defaultValue={str(image.alt_text)} required maxLength={250} disabled={disabled||busy}/></label><button className="ow-secondary" disabled={disabled||busy} type="submit">Save alt text</button></form><div className="ps-media-actions"><button type="button" className="ow-secondary" disabled={disabled||busy||index===0} aria-label={"Move image "+(index+1)+" earlier"} onClick={()=>reorder(index,-1)}>↑</button><button type="button" className="ow-secondary" disabled={disabled||busy||index===media.length-1} aria-label={"Move image "+(index+1)+" later"} onClick={()=>reorder(index,1)}>↓</button><button className="ow-danger" type="button" disabled={disabled||busy} onClick={()=>remove(image)}>Remove</button></div></article>)}</div>:<p className="ps-hint">No images attached yet.</p>}
+ return <Card id="ps-media" title="Media gallery" description={readOnly?"Select an image to inspect its alt text.":"Select an image to edit alt text, reorder or remove. Upload a replacement before deleting an old image."}><NoticeBar notice={notice}/>
+ {media.length?<div className="ps-gallery-grid">{media.map((image,index)=><button type="button" className="ps-gallery-tile" key={str(image.id)} aria-pressed={selectedImage===str(image.id)} onClick={()=>setSelectedImage(str(image.id))}><Thumb key={str(image.path)} media={image} large/><span><strong>{index===0?"Featured":"Image "+(index+1)}</strong><small>{image.storage_exists===false?"File missing":str(image.provider)}</small></span></button>)}</div>:<p className="ps-hint">No images attached yet.</p>}
+ {inspected&&<div className="ps-image-inspector"><div className="ps-inspector-heading"><h3>{inspectedIndex===0?"Featured image":"Image "+(inspectedIndex+1)}</h3><button type="button" className="ps-text-button" onClick={()=>setSelectedImage(null)}>Close</button></div>{readOnly?<p>{str(inspected.alt_text)}</p>:<><form key={str(inspected.id)} onSubmit={e=>{e.preventDefault();void change("media_alt",{product_id:id,id:str(inspected.id),alt_text:new FormData(e.currentTarget).get("alt")});}}><label className="ow-field"><span>Alt text</span><input name="alt" defaultValue={str(inspected.alt_text)} required maxLength={250} disabled={disabled||busy}/></label><button className="ow-secondary" disabled={disabled||busy} type="submit">Save alt text</button></form><div className="ps-media-actions"><button type="button" className="ow-secondary" disabled={disabled||busy||inspectedIndex===0} onClick={()=>reorder(inspectedIndex,-1)}>Move earlier</button><button type="button" className="ow-secondary" disabled={disabled||busy||inspectedIndex===media.length-1} onClick={()=>reorder(inspectedIndex,1)}>Move later</button><button className="ow-danger" type="button" disabled={disabled||busy} onClick={()=>remove(inspected)}>Remove image</button></div></>}</div>}
+ {!readOnly&&<>
  <div className="ps-drop" onDragOver={e=>{e.preventDefault();}} onDrop={e=>{e.preventDefault();if(!disabled&&!busy)choose(Array.from(e.dataTransfer.files));}}><DashboardIcon name="products"/><strong>Drop product images here</strong><small>PNG, JPEG or WebP · max 3.5 MB per image</small><button type="button" className="ow-secondary" disabled={disabled||busy||media.length>=100} onClick={()=>input.current?.click()}>Choose images</button><input className="ps-file-input" ref={input} type="file" multiple accept="image/png,image/jpeg,image/webp" aria-label="Choose product images" disabled={disabled||busy} onChange={e=>choose(Array.from(e.target.files??[]))}/></div>
  {files.length>0&&<div className="ps-upload-queue"><p>{files.length} selected: {files.map(f=>f.name).join(", ")}</p><label className="ow-field"><span>Image description (alt text)</span><input value={alt} onChange={e=>setAlt(e.target.value)} maxLength={250} disabled={busy||disabled}/></label>{busy&&<progress value={progress} max={100} aria-label="Upload progress"/>}<button type="button" className="ow-primary" onClick={upload} disabled={busy||disabled||!alt.trim()}>{busy?"Uploading… "+progress+"%":"Upload images"}</button></div>}
  {disabled&&<p className="ps-hint">Save changes or unpublish before editing media.</p>}
- <details className="ps-details"><summary>Attach AI-uploaded Cloudinary image</summary><form className="ow-form" onSubmit={async e=>{e.preventDefault();setBusy(true);try{const form=new FormData(e.currentTarget);form.set("action","import");form.set("product",id);const r=await sendMedia(form,()=>{});setNotice(r==="saved"?{message:"Image attached."}:{message:"Attachment rejected. Check the signed image reference.",error:true});refresh();}catch(err){setNotice(failure(err));}finally{setBusy(false);}}}>{[["asset_id","Asset ID"],["public_id","Public ID"],["version","Version"],["signed_url","Authenticated image URL"],["alt","Alt text"]].map(([name,label])=><label className="ow-field" key={name}><span>{label}</span><input name={name} required maxLength={name==="alt"?250:600} disabled={busy||disabled}/></label>)}<button type="submit" className="ow-secondary" disabled={busy||disabled}>Verify and attach</button></form></details>
+ <details className="ps-details"><summary>Attach AI-uploaded Cloudinary image</summary><form className="ow-form" onSubmit={async e=>{e.preventDefault();setBusy(true);try{const form=new FormData(e.currentTarget);form.set("action","import");form.set("product",id);const r=await sendMedia(form,()=>{});setNotice(r==="saved"?{message:"Image attached."}:{message:"Attachment rejected. Check the signed image reference.",error:true});refresh();}catch(err){setNotice(failure(err));}finally{setBusy(false);}}}>{[["asset_id","Asset ID"],["public_id","Public ID"],["version","Version"],["signed_url","Authenticated image URL"],["alt","Alt text"]].map(([name,label])=><label className="ow-field" key={name}><span>{label}</span><input name={name} required maxLength={name==="alt"?250:600} disabled={busy||disabled}/></label>)}<button type="submit" className="ow-secondary" disabled={busy||disabled}>Verify and attach</button></form></details></>}
  </Card>;
 }
 function VariantForm({variant={},productId,disabled,onSave}:{variant?:Row;productId:string;disabled:boolean;onSave:(data:object)=>void}){
@@ -230,10 +262,11 @@ function VariantForm({variant={},productId,disabled,onSave}:{variant?:Row;produc
  <button className="ow-secondary" type="submit" disabled={disabled}>{existing?"Save variant":"Add variant"}</button>
  </form>;
 }
-function VariantsPanel({product,disabled,refresh}:{product:Row;disabled:boolean;refresh:()=>void}){
+function VariantsPanel({product,disabled,readOnly,refresh}:{product:Row;disabled:boolean;readOnly:boolean;refresh:()=>void}){
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState<Notice|null>(null),[formKey,setFormKey]=useState(0);
  async function save(data:object){setBusy(true);setNotice(null);try{await mutate("variant",data);setNotice({message:"Variant saved."});setFormKey(v=>v+1);refresh();}catch(e){setNotice(failure(e));}finally{setBusy(false);}}
- return <Card id="ps-pricing" title="Pricing and variants" description="Set verified selling prices, SKUs and initial stock."><NoticeBar notice={notice}/>{rows(product.variants).map(v=><details className="ow-record" key={str(v.id)}><summary>{str(v.name)} · {str(v.sku)} <Status value={v.is_active?"active":"inactive"}/></summary><VariantForm variant={v} productId={str(product.id)} disabled={disabled||busy} onSave={save}/></details>)}<details className="ps-details" open={!rows(product.variants).length}><summary>+ Add variant</summary><VariantForm key={formKey} productId={str(product.id)} disabled={disabled||busy} onSave={save}/></details></Card>;
+ if(readOnly)return <Card title="Pricing and stock" description="Saved variants and current inventory."><div className="ow-table ps-variant-table" tabIndex={0} role="region" aria-label="Product variants"><table><thead><tr><th>Variant / SKU</th><th>Price</th><th>Stock</th><th>Status</th></tr></thead><tbody>{rows(product.variants).map(v=><tr key={str(v.id)}><td><strong>{str(v.name)}</strong><small>{str(v.sku)}</small></td><td>{currency(v.price_minor)}</td><td>{v.configured===true?num(v.quantity):"Not configured"}</td><td><Status value={v.is_active?"active":"inactive"}/></td></tr>)}</tbody></table></div></Card>;
+ return <Card id="ps-pricing" title="Pricing and variants" description="Set verified selling prices, SKUs and initial stock."><NoticeBar notice={notice}/>{rows(product.variants).map(v=><details className="ow-record ps-variant-record" key={str(v.id)}><summary><span><strong>{str(v.name)}</strong><small>{str(v.sku)} · {currency(v.price_minor)} · {v.configured===true?num(v.quantity)+" units":"Stock not set"}</small></span><Status value={v.is_active?"active":"inactive"}/></summary><VariantForm variant={v} productId={str(product.id)} disabled={disabled||busy} onSave={save}/></details>)}<details className="ps-details" open={!rows(product.variants).length}><summary>+ Add variant</summary><VariantForm key={formKey} productId={str(product.id)} disabled={disabled||busy} onSave={save}/></details></Card>;
 }
 export function ProductStudio({data,params,view}:{data:Workspace;params:WorkspaceQuery;view?:string}){
  if(view==="new")return <ProductEditor key="new" product={{}} categories={data.categories??[]}/>;
