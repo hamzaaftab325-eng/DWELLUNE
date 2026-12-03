@@ -2,9 +2,10 @@ import {NextRequest,NextResponse} from "next/server";
 import {isSameOriginPost} from "@/lib/request-origin";
 import {sessionCookie} from "../owner-session";
 import {checkOwner,ownerRpc,ownerPrivateHeaders as headers,uuidPattern} from "../workspace-server";
+import {cleanProductMedia} from "../product-cleanup";
 import {getProductStudio,verifyPublication} from "../product-studio-server";
 
-const actions=new Set(["save","delete","duplicate","status","bulk_archive","validate","variant","media_alt","reorder"]);
+const actions=new Set(["save","cleanup_media","delete","duplicate","status","bulk_archive","validate","variant","media_alt","reorder"]);
 const response=(body:object,status=200)=>NextResponse.json(body,{status,headers});
 function record(value:unknown):Record<string,unknown>|null{return value&&typeof value==="object"&&!Array.isArray(value)?value as Record<string,unknown>:null;}
 function text(value:unknown){return typeof value==="string"?value.trim():"";}
@@ -29,11 +30,16 @@ export async function POST(request:NextRequest){
  const body=await read(request),action=text(body?.action),data=record(body?.data);
  if(!body||!actions.has(action)||!data)return response({message:"Invalid product request."},400);
  try{
+  if(action==="cleanup_media"){
+   const pending=await cleanProductMedia(token);
+   return response({message:pending===null?"Storage cleanup could not be confirmed. Retry later.":pending===0?"No pending image cleanup.":pending+" images still pending. Retry cleanup."});
+  }
   if(action==="delete"){
    if(!uuidPattern.test(text(data.id))||!text(data.confirmation))throw Error("Confirm the product to delete.");
-   const deletion=await ownerRpc(token,"owner_delete_empty_product",{p_id:text(data.id),p_confirmation:text(data.confirmation)});
-   if(deletion.kind!=="loaded")return response({message:"Deletion rejected. Remove media first or archive products with variants or history."},deletion.kind==="denied"?403:deletion.kind==="unavailable"?503:422);
-   return response({message:"Product deleted."});
+   const deletion=await ownerRpc(token,"owner_delete_product",{p_id:text(data.id),p_confirmation:text(data.confirmation)});
+   if(deletion.kind!=="loaded")return response({message:"Deletion rejected. Unpublish first; archive products with stock, sales or inventory history."},deletion.kind==="denied"?403:deletion.kind==="unavailable"?503:422);
+   const pending=await cleanProductMedia(token);
+   return response({cleanupPending:pending!==0,message:pending===0?"Product and associated images deleted.":pending===null?"Product deleted. Storage cleanup could not be confirmed; retry from the catalog.":"Product deleted. "+pending+" images remain in the cleanup queue; retry from the catalog."});
   }
   if(action==="save"){
    const name=text(data.name),slug=text(data.slug),category=text(data.category_id),specs=record(data.specifications);

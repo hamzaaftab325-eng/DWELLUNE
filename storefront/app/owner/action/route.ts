@@ -5,14 +5,14 @@ import { ownerRpc, ownerPrivateHeaders as headers } from "../workspace-server";
 import { getSection } from "../workspace-contract";
 
 const actions = new Set([
-  "category_create", "category_edit", "product_create", "product_import", "product_edit", "product_status",
+  "category_create", "category_edit", "product_create", "product_edit", "product_status",
   "variant_create", "variant_edit", "inventory_adjust", "media_alt", "delivery_create",
   "delivery_edit", "customer_note", "settings_save", "order_transition",
 ]);
 const fields = new Set([
   "id","name","slug","category_id","description","seo_title","seo_description","specifications",
   "status","verified","product_id","sku","price_minor","is_active","delta","movement_id",
-  "city_slug","city_name","fee_minor","price_pkr","fee_pkr","manifest","next","alt_text","phone","note","threshold","fulfillment_note",
+  "city_slug","city_name","fee_minor","price_pkr","fee_pkr","next","alt_text","phone","note","threshold","fulfillment_note",
 ]);
 async function readForm(request: Request) {
   if (!request.body || request.headers.get("content-type")?.split(";")[0] !== "application/x-www-form-urlencoded") return null;
@@ -39,25 +39,6 @@ function minorUnits(value: unknown) {
   const amount=Number(whole)*100+Number(fraction.padEnd(2,"0"));
   return Number.isSafeInteger(amount)&&amount<=2147483647?amount:null;
 }
-function importManifest(value:unknown,categoryId:unknown) {
-  if(typeof value!=="string"||typeof categoryId!=="string")return null;
-  try{
-    const source:unknown=JSON.parse(value);
-    if(!source||typeof source!=="object"||Array.isArray(source))return null;
-    const record=source as Record<string,unknown>;
-    const allowed=new Set(["name","slug","description","seo_title","seo_description","specifications"]);
-    if(Object.keys(record).some(key=>!allowed.has(key)))return null;
-    if(typeof record.name!=="string"||!record.name.trim()||record.name.length>200||
-      typeof record.slug!=="string"||! /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(record.slug)||record.slug.length>100)return null;
-    for(const field of ["description","seo_title","seo_description"]){
-      if(record[field]!==undefined&&(typeof record[field]!=="string"||String(record[field]).length>(field==="description"?5000:field==="seo_title"?120:320)))return null;
-    }
-    const specs=record.specifications??{};
-    if(!specs||typeof specs!=="object"||Array.isArray(specs)||Object.values(specs).some(v=>typeof v!=="string"))return null;
-    return {...record,name:record.name.trim(),category_id:categoryId,specifications:specs};
-  }catch{return null;}
-}
-
 export async function POST(request: NextRequest) {
   if (!isSameOriginPost(request)) return new Response(null,{status:403,headers});
   const form = await readForm(request);
@@ -75,14 +56,7 @@ export async function POST(request: NextRequest) {
       } catch { return new Response(null,{status:400,headers}); }
     } else data[key] = value.trim();
   }
-  let rpcAction=action;
-  let payload=data;
-  if(action==="product_import"){
-    const imported=importManifest(data.manifest,data.category_id);
-    if(!imported)return new Response(null,{status:400,headers});
-    rpcAction="product_create";
-    payload=imported;
-  }
+  const payload=data;
   for(const [source,target] of [["price_pkr","price_minor"],["fee_pkr","fee_minor"]] as const){
     if(Object.hasOwn(payload,source)){
       const amount=minorUnits(payload[source]);
@@ -94,7 +68,7 @@ export async function POST(request: NextRequest) {
   const token = request.cookies.get(sessionCookie)?.value;
   const result = action === "order_transition"
     ? await ownerRpc(token,"owner_order_transition",{p_id:data.id,p_next:data.next})
-    : await ownerRpc(token,"owner_catalog_action",{p_action:rpcAction,p_data:payload});
+    : await ownerRpc(token,"owner_catalog_action",{p_action:action,p_data:payload});
   const section = getSection(form.get("section"));
   return new NextResponse(null,{status:303,headers:{...headers,Location:"/owner?section="+section+"&result="+(result.kind==="loaded"?"saved":result.kind)}});
 }

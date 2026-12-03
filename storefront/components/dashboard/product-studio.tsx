@@ -9,7 +9,7 @@ import {Status} from "./primitives";
 
 const catalogUrl="/owner?section=products";
 const editorUrl=(id:string)=>catalogUrl+"&product="+encodeURIComponent(id);
-type Reply={message:string;id?:string;issues?:string[]};
+type Reply={message:string;id?:string;issues?:string[];cleanupPending?:boolean};
 type Notice={message:string;error?:boolean;issues?:string[]};
 const slugify=(name:string)=>name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,100).replace(/-$/,"");
 const currency=(value:unknown)=>typeof value==="number"?formatPkr(value):"Not set";
@@ -48,6 +48,7 @@ function listHref(params:WorkspaceQuery,filter=params.filter,offset=0){
 function ProductList({data,params}:{data:Workspace;params:WorkspaceQuery}){
  const router=useRouter(),[selected,setSelected]=useState<string[]>([]),[busy,setBusy]=useState(false),[notice,setNotice]=useState<Notice|null>(null);
  const products=data.rows??[],visible=products.map(p=>str(p.id));
+ const cleanup=async()=>{setBusy(true);setNotice(null);try{const result=await mutate("cleanup_media",{});setNotice({message:result.message});}catch(e){setNotice(failure(e));}finally{setBusy(false);}};
  const checked=visible.length>0&&visible.every(id=>selected.includes(id));
  const selection=selected.filter(id=>visible.includes(id));
  const bulk=async()=>{
@@ -68,7 +69,7 @@ function ProductList({data,params}:{data:Workspace;params:WorkspaceQuery}){
    {!products.length&&<div className="ps-empty"><DashboardIcon name="products"/><h3>No matching products</h3><p>Create a draft or change your filters.</p><Link prefetch={false} className="ow-secondary ps-action" href={editorUrl("new")}>Add product</Link></div>}
    <footer className="ps-list-footer"><span>{data.total?params.offset+1:0}–{Math.min(params.offset+50,data.total??0)} of {data.total??0}</span><div>{params.offset>0&&<Link className="ow-secondary ps-action" href={listHref(params,params.filter,Math.max(0,params.offset-50))}>Previous</Link>}{params.offset+50<(data.total??0)&&<Link className="ow-secondary ps-action" href={listHref(params,params.filter,params.offset+50)}>Next</Link>}</div></footer>
   </section>
-  <Card title="Catalog organization" description="Category creation and editing remain part of the catalog workflow."><CategoryManager categories={data.categories??[]}/></Card>
+  <details className="ps-details ps-cleanup-row"><summary>Storage maintenance</summary><button className="ow-secondary" type="button" disabled={busy} onClick={cleanup}>Retry pending image cleanup</button><small>Use if a previous product deletion reported pending storage cleanup.</small></details><Card title="Catalog organization" description="Category creation and editing remain part of the catalog workflow."><CategoryManager categories={data.categories??[]}/></Card>
  </>;
 }
 function CategoryManager({categories}:{categories:Row[]}){
@@ -94,28 +95,9 @@ function Description({value,onChange,disabled}:{value:string;onChange:(v:string)
  }
  return <div className="ps-description"><label htmlFor="product-description">Description</label><div className="ps-format-tools" aria-label="Description structure"><button type="button" disabled={disabled} onClick={()=>insert("\n\n")}>Paragraph</button><button type="button" disabled={disabled} onClick={()=>insert("\n• ")}>Bullet</button></div><textarea id="product-description" ref={area} name="description" value={value} disabled={disabled} onChange={e=>onChange(e.target.value)} maxLength={5000} rows={7} placeholder="Describe the real product, its materials and intended use."/><small>Plain-text paragraphs and bullets. {value.length}/5000</small></div>;
 }
-function AIAssist({draft,onApply,disabled}:{draft:Draft;onApply:(d:Draft)=>void;disabled:boolean}){
- const [manifest,setManifest]=useState(""),[message,setMessage]=useState(""),[brief,setBrief]=useState("");
- const prompt="Prepare a DWELLUNE product draft from verified product facts only. Do not invent dimensions, materials, price, stock or supplier claims. Return JSON only with name, slug, description, seo_title, seo_description, specifications (string values). Current title: "+draft.name+"\nVerified product brief: "+brief;
- function apply(){
-  try{
-   const clean=manifest.trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"");
-   const obj=JSON.parse(clean) as Record<string,unknown>;
-   if(!obj||typeof obj!=="object"||Array.isArray(obj)||Object.keys(obj).some(k=>!["name","slug","description","seo_title","seo_description","specifications"].includes(k)))throw Error();
-   const keys=["name","slug","description","seo_title","seo_description"] as const;
-   const limits={name:200,slug:100,description:5000,seo_title:120,seo_description:320};
-   const next={...draft};
-   for(const k of keys){if(obj[k]!==undefined){if(typeof obj[k]!=="string"||String(obj[k]).length>limits[k])throw Error();next[k]=String(obj[k]);}}
-   if(!next.name.trim()||!(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).test(next.slug))throw Error();
-   if(obj.specifications!==undefined){if(!obj.specifications||typeof obj.specifications!=="object"||Array.isArray(obj.specifications)||Object.entries(obj.specifications).length>40||Object.entries(obj.specifications).some(([k,v])=>!k.trim()||k.length>100||typeof v!=="string"||!v.trim()||v.length>500))throw Error();next.specs=Object.entries(obj.specifications).map(([label,value])=>({label,value:String(value)}));}
-   onApply(next);setMessage("Draft imported into the editor. Review every fact, then save.");
-  }catch{setMessage("Import needs the AI assistant’s JSON response, not the copied prompt. Check the response and paste the JSON object.");}
- }
- return <details className="ps-details"><summary>Generate with an external AI assistant</summary><p>1. Describe the actual product below. 2. Copy the prepared brief to ChatGPT. 3. Paste the generated response into the import field. This is not an in-app model API.</p><label className="ow-field"><span>Verified product brief</span><textarea value={brief} onChange={e=>setBrief(e.target.value)} maxLength={3000} rows={4} disabled={disabled} placeholder="Actual product name, materials, dimensions, features and intended use"/></label><label className="ow-field"><span>Prepared assistant instructions (copy to ChatGPT)</span><textarea value={prompt} readOnly rows={3}/></label><button type="button" className="ow-secondary" onClick={async()=>{try{await navigator.clipboard.writeText(prompt);setMessage("Prompt copied.");}catch{setMessage("Select and copy the prompt above.");}}}>Copy instructions</button><label className="ow-field"><span>Generated JSON response (paste from ChatGPT)</span><textarea value={manifest} disabled={disabled} onChange={e=>setManifest(e.target.value)} rows={5} maxLength={12000} placeholder='{"name":"…","slug":"…","description":"…","seo_title":"…","seo_description":"…","specifications":{}}'/></label><button type="button" className="ow-secondary" onClick={apply} disabled={disabled||!manifest.trim()}>Import into editor</button>{message&&<p role="status">{message}</p>}</details>;
-}
-type EditorSection="information"|"specifications"|"media"|"pricing"|"seo"|"ai"|"publication";
+type EditorSection="information"|"specifications"|"media"|"pricing"|"seo"|"publication";
 const editorSections: {id:EditorSection;label:string;icon:string}[]=[
- {id:"information",label:"Details",icon:"products"},{id:"media",label:"Media",icon:"overview"},{id:"pricing",label:"Pricing & stock",icon:"money"},{id:"specifications",label:"Specifications",icon:"orders"},{id:"seo",label:"SEO",icon:"search"},{id:"ai",label:"AI assistant",icon:"settings"},{id:"publication",label:"Publication",icon:"check"}
+ {id:"information",label:"Details",icon:"products"},{id:"media",label:"Media",icon:"overview"},{id:"pricing",label:"Pricing & stock",icon:"money"},{id:"specifications",label:"Specifications",icon:"orders"},{id:"seo",label:"SEO",icon:"search"},{id:"publication",label:"Publication",icon:"check"}
 ];
 function EditorPanel({id,active,children}:{id:EditorSection;active:EditorSection;children:ReactNode}){
  return <section role="tabpanel" id={"ps-panel-"+id} aria-labelledby={"ps-tab-"+id} hidden={active!==id} tabIndex={0}>{children}</section>;
@@ -223,7 +205,7 @@ function ProductEditor({product,categories}:{product:Row;categories:Row[]}){
  async function action(kind:string,payload:object){
   if(dirty){setNotice({message:"Save or discard your unsaved product changes first.",error:true});return;}
   setBusy(true);setNotice(null);
-  try{const result=await mutate(kind,payload);setNotice({message:kind==="status"?"Product status updated.":result.message});if(kind!=="validate")setVerified(false);if(kind==="delete")router.replace(catalogUrl);else if(kind==="duplicate"&&result.id)router.push(editorUrl(result.id));else if(kind!=="validate")router.refresh();}
+  try{const result=await mutate(kind,payload);setNotice({message:kind==="status"?"Product status updated.":result.message});if(kind!=="validate")setVerified(false);if(kind==="delete")router.replace(catalogUrl+"&result="+(result.cleanupPending?"deleted_pending":"deleted"));else if(kind==="duplicate"&&result.id)router.push(editorUrl(result.id));else if(kind!=="validate")router.refresh();}
   catch(e){setNotice(failure(e));}finally{setBusy(false);}
  }
  return <div className="ps-studio">
@@ -259,7 +241,6 @@ function ProductEditor({product,categories}:{product:Row;categories:Row[]}){
    </Card>}</EditorPanel>
     </fieldset></form>
     <EditorPanel id="media" active={section}>{existing?<MediaPanel product={product} disabled={busy||dirty||locked} readOnly={locked} refresh={()=>router.refresh()}/>:<PendingMedia photos={photos} onChange={setPhotos} disabled={busy||partial}/>}</EditorPanel><EditorPanel id="pricing" active={section}>{existing?<VariantsPanel product={product} disabled={busy||dirty||locked} readOnly={locked} refresh={()=>router.refresh()}/>:<PendingPricing items={pendingVariants} onChange={setPendingVariants} disabled={busy||partial}/>}</EditorPanel>
-    <EditorPanel id="ai" active={section}>{locked?<Card title="AI assistant" description="Move this product to draft before applying AI-generated changes."><p className="ps-hint">The existing product stays unchanged until you review and save an edited draft.</p></Card>:<Card title="AI assistance"><AIAssist draft={draft} onApply={d=>{setDraft(d);setSlugEdited(true);}} disabled={busy||locked||partial}/></Card>}</EditorPanel>
     <EditorPanel id="publication" active={section}><Card title="Publication" className="ps-publication" description="Review the saved product, media, pricing and inventory before making it available.">
     <div className="ps-readiness"><strong>{checks.filter(([,ok])=>ok).length} of {checks.length} requirements</strong><progress aria-label="Saved product publication requirements" value={checks.filter(([,ok])=>ok).length} max={checks.length}/></div>
     <ul className="ps-checklist">{checks.map(([label,ok])=><li key={label} data-ready={ok}><DashboardIcon name={ok?"check":"alert"}/><button type="button" className="ps-check-link" onClick={()=>navigateTab(label==="Product images"?"media":label==="SEO title and description"?"seo":label.includes("variant")||label.includes("inventory")?"pricing":"information")}>{label}</button><small>{ok?"Ready":"Required"}</small></li>)}</ul>
@@ -269,7 +250,7 @@ function ProductEditor({product,categories}:{product:Row;categories:Row[]}){
     {existing&&status!=="published"&&<><label className="ow-check ps-verify"><input type="checkbox" checked={verified} onChange={e=>setVerified(e.target.checked)}/> I verified actual product facts, images, price and stock.</label><button className="ow-primary ps-full" type="button" disabled={busy||dirty||!verified||checks.some(([,ok])=>!ok)} onClick={()=>action("status",{id,status:"published",verified:true})}>Publish product</button></>}
     {existing&&status==="published"&&<><Link className="ow-secondary ps-action ps-full" href={"/products/"+str(product.slug)} target="_blank">View storefront <DashboardIcon name="external"/></Link><button className="ow-secondary ps-full" type="button" disabled={busy} onClick={()=>action("status",{id,status:"draft"})}>Unpublish to draft</button></>}
     {existing&&status==="archived"&&<button type="button" className="ow-secondary ps-full" disabled={busy||dirty} onClick={()=>action("status",{id,status:"draft"})}>Restore draft</button>}
-   </Card>{existing&&<Card title="Product actions"><button className="ow-secondary ps-full" type="button" disabled={busy||dirty} onClick={()=>action("duplicate",{id})}>Duplicate as draft</button><small>Copies product text only, not media, price or stock.</small>{status!=="archived"&&<button className="ow-danger ps-full" type="button" disabled={busy||dirty} onClick={()=>{if(window.confirm("Archive this product and remove it from the storefront?"))void action("status",{id,status:"archived"});}}>Archive product</button>}{status!=="published"&&<><button className="ow-danger ps-full" type="button" disabled={busy||dirty||media.length>0||variants.length>0} onClick={()=>{if(window.confirm("Permanently delete this empty product record? This cannot be undone."))void action("delete",{id,confirmation:str(product.name)});}}>Delete product</button><small>Permanent deletion is available only for unpublished products without media or variants. Archive products with inventory or history instead.</small></>}</Card>}</EditorPanel>
+   </Card>{existing&&<Card title="Product actions"><button className="ow-secondary ps-full" type="button" disabled={busy||dirty} onClick={()=>action("duplicate",{id})}>Duplicate as draft</button><small>Copies product text only, not media, price or stock.</small>{status!=="archived"&&<button className="ow-danger ps-full" type="button" disabled={busy||dirty} onClick={()=>{if(window.confirm("Archive this product and remove it from the storefront?"))void action("status",{id,status:"archived"});}}>Archive product</button>}{status!=="published"&&<><button className="ow-danger ps-full" type="button" disabled={busy||dirty} onClick={()=>{if(window.confirm("Permanently delete this product and its images? Products with stock, order or inventory history cannot be deleted. This cannot be undone."))void action("delete",{id,confirmation:str(product.name)});}}>Delete product</button><small>Unused drafts and archived products can be deleted with their images and zero-stock variants. Products with sales, stock or inventory history must be archived.</small></>}</Card>}</EditorPanel>
    </div>
    <aside className="ps-studio-aside" aria-label="Product summary">
     <Card title="Product summary" className="ps-summary-card">
@@ -310,7 +291,7 @@ function MediaPanel({product,disabled,readOnly,refresh}:{product:Row;disabled:bo
  <div className="ps-drop" onDragOver={e=>{e.preventDefault();}} onDrop={e=>{e.preventDefault();if(!disabled&&!busy)choose(Array.from(e.dataTransfer.files));}}><DashboardIcon name="products"/><strong>Drop product images here</strong><small>PNG, JPEG or WebP · max 3.5 MB per image</small><button type="button" className="ow-secondary" disabled={disabled||busy||media.length>=100} onClick={()=>input.current?.click()}>Choose images</button><input className="ps-file-input" ref={input} type="file" multiple accept="image/png,image/jpeg,image/webp" aria-label="Choose product images" disabled={disabled||busy} onChange={e=>choose(Array.from(e.target.files??[]))}/></div>
  {files.length>0&&<div className="ps-upload-queue"><p>{files.length} selected: {files.map(f=>f.name).join(", ")}</p><label className="ow-field"><span>Image description (alt text)</span><input value={alt} onChange={e=>setAlt(e.target.value)} maxLength={250} disabled={busy||disabled}/></label>{busy&&<progress value={progress} max={100} aria-label="Upload progress"/>}<button type="button" className="ow-primary" onClick={upload} disabled={busy||disabled||!alt.trim()}>{busy?"Uploading… "+progress+"%":"Upload images"}</button></div>}
  {disabled&&<p className="ps-hint">Save changes or unpublish before editing media.</p>}
- <details className="ps-details"><summary>Attach AI-uploaded Cloudinary image</summary><form className="ow-form" onSubmit={async e=>{e.preventDefault();setBusy(true);try{const form=new FormData(e.currentTarget);form.set("action","import");form.set("product",id);const r=await sendMedia(form,()=>{});setNotice(r==="saved"?{message:"Image attached."}:{message:"Attachment rejected. Check the signed image reference.",error:true});refresh();}catch(err){setNotice(failure(err));}finally{setBusy(false);}}}>{[["asset_id","Asset ID"],["public_id","Public ID"],["version","Version"],["signed_url","Authenticated image URL"],["alt","Alt text"]].map(([name,label])=><label className="ow-field" key={name}><span>{label}</span><input name={name} required maxLength={name==="alt"?250:600} disabled={busy||disabled}/></label>)}<button type="submit" className="ow-secondary" disabled={busy||disabled}>Verify and attach</button></form></details></>}
+ <details className="ps-details"><summary>Attach existing Cloudinary image</summary><form className="ow-form" onSubmit={async e=>{e.preventDefault();setBusy(true);try{const form=new FormData(e.currentTarget);form.set("action","import");form.set("product",id);const r=await sendMedia(form,()=>{});setNotice(r==="saved"?{message:"Image attached."}:{message:"Attachment rejected. Check the signed image reference.",error:true});refresh();}catch(err){setNotice(failure(err));}finally{setBusy(false);}}}>{[["asset_id","Asset ID"],["public_id","Public ID"],["version","Version"],["signed_url","Authenticated image URL"],["alt","Alt text"]].map(([name,label])=><label className="ow-field" key={name}><span>{label}</span><input name={name} required maxLength={name==="alt"?250:600} disabled={busy||disabled}/></label>)}<button type="submit" className="ow-secondary" disabled={busy||disabled}>Verify and attach</button></form></details></>}
  </Card>;
 }
 function VariantForm({variant={},productId,disabled,onSave}:{variant?:Row;productId:string;disabled:boolean;onSave:(data:object)=>void}){
