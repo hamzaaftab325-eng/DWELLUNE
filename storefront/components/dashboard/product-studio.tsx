@@ -95,11 +95,12 @@ function Description({value,onChange,disabled}:{value:string;onChange:(v:string)
  return <div className="ps-description"><label htmlFor="product-description">Description</label><div className="ps-format-tools" aria-label="Description structure"><button type="button" disabled={disabled} onClick={()=>insert("\n\n")}>Paragraph</button><button type="button" disabled={disabled} onClick={()=>insert("\n• ")}>Bullet</button></div><textarea id="product-description" ref={area} name="description" value={value} disabled={disabled} onChange={e=>onChange(e.target.value)} maxLength={5000} rows={7} placeholder="Describe the real product, its materials and intended use."/><small>Plain-text paragraphs and bullets. {value.length}/5000</small></div>;
 }
 function AIAssist({draft,onApply,disabled}:{draft:Draft;onApply:(d:Draft)=>void;disabled:boolean}){
- const [manifest,setManifest]=useState(""),[message,setMessage]=useState("");
- const prompt="Prepare a DWELLUNE product draft from verified product facts only. Do not invent dimensions, materials, price, stock or supplier claims. Return JSON only with name, slug, description, seo_title, seo_description, specifications (string values). Current title: "+draft.name;
+ const [manifest,setManifest]=useState(""),[message,setMessage]=useState(""),[brief,setBrief]=useState("");
+ const prompt="Prepare a DWELLUNE product draft from verified product facts only. Do not invent dimensions, materials, price, stock or supplier claims. Return JSON only with name, slug, description, seo_title, seo_description, specifications (string values). Current title: "+draft.name+"\nVerified product brief: "+brief;
  function apply(){
   try{
-   const obj=JSON.parse(manifest) as Record<string,unknown>;
+   const clean=manifest.trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"");
+   const obj=JSON.parse(clean) as Record<string,unknown>;
    if(!obj||typeof obj!=="object"||Array.isArray(obj)||Object.keys(obj).some(k=>!["name","slug","description","seo_title","seo_description","specifications"].includes(k)))throw Error();
    const keys=["name","slug","description","seo_title","seo_description"] as const;
    const limits={name:200,slug:100,description:5000,seo_title:120,seo_description:320};
@@ -108,9 +109,9 @@ function AIAssist({draft,onApply,disabled}:{draft:Draft;onApply:(d:Draft)=>void;
    if(!next.name.trim()||!(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).test(next.slug))throw Error();
    if(obj.specifications!==undefined){if(!obj.specifications||typeof obj.specifications!=="object"||Array.isArray(obj.specifications)||Object.entries(obj.specifications).length>40||Object.entries(obj.specifications).some(([k,v])=>!k.trim()||k.length>100||typeof v!=="string"||!v.trim()||v.length>500))throw Error();next.specs=Object.entries(obj.specifications).map(([label,value])=>({label,value:String(value)}));}
    onApply(next);setMessage("Draft imported into the editor. Review every fact, then save.");
-  }catch{setMessage("Invalid draft. Use only the supported JSON fields and a valid title and handle.");}
+  }catch{setMessage("Import needs the AI assistant’s JSON response, not the copied prompt. Check the response and paste the JSON object.");}
  }
- return <details className="ps-details"><summary>AI-assisted draft import</summary><p>Use your connected AI assistant to generate content and images from verified source facts. This editor imports the resulting draft for review; it does not call a paid AI API.</p><label className="ow-field"><span>Assistant prompt</span><textarea value={prompt} readOnly rows={3}/></label><button type="button" className="ow-secondary" onClick={async()=>{try{await navigator.clipboard.writeText(prompt);setMessage("Prompt copied.");}catch{setMessage("Select and copy the prompt above.");}}}>Copy prompt</button><label className="ow-field"><span>AI draft JSON</span><textarea value={manifest} disabled={disabled} onChange={e=>setManifest(e.target.value)} rows={5} maxLength={12000} placeholder='{"name":"…","slug":"…","description":"…","seo_title":"…","seo_description":"…","specifications":{}}'/></label><button type="button" className="ow-secondary" onClick={apply} disabled={disabled||!manifest.trim()}>Import into editor</button>{message&&<p role="status">{message}</p>}</details>;
+ return <details className="ps-details"><summary>Generate with an external AI assistant</summary><p>1. Describe the actual product below. 2. Copy the prepared brief to ChatGPT. 3. Paste the generated response into the import field. This is not an in-app model API.</p><label className="ow-field"><span>Verified product brief</span><textarea value={brief} onChange={e=>setBrief(e.target.value)} maxLength={3000} rows={4} disabled={disabled} placeholder="Actual product name, materials, dimensions, features and intended use"/></label><label className="ow-field"><span>Prepared assistant instructions (copy to ChatGPT)</span><textarea value={prompt} readOnly rows={3}/></label><button type="button" className="ow-secondary" onClick={async()=>{try{await navigator.clipboard.writeText(prompt);setMessage("Prompt copied.");}catch{setMessage("Select and copy the prompt above.");}}}>Copy instructions</button><label className="ow-field"><span>Generated JSON response (paste from ChatGPT)</span><textarea value={manifest} disabled={disabled} onChange={e=>setManifest(e.target.value)} rows={5} maxLength={12000} placeholder='{"name":"…","slug":"…","description":"…","seo_title":"…","seo_description":"…","specifications":{}}'/></label><button type="button" className="ow-secondary" onClick={apply} disabled={disabled||!manifest.trim()}>Import into editor</button>{message&&<p role="status">{message}</p>}</details>;
 }
 type EditorSection="information"|"specifications"|"media"|"pricing"|"seo"|"ai"|"publication";
 const editorSections: {id:EditorSection;label:string;icon:string}[]=[
@@ -119,24 +120,71 @@ const editorSections: {id:EditorSection;label:string;icon:string}[]=[
 function EditorPanel({id,active,children}:{id:EditorSection;active:EditorSection;children:ReactNode}){
  return <section role="tabpanel" id={"ps-panel-"+id} aria-labelledby={"ps-tab-"+id} hidden={active!==id} tabIndex={0}>{children}</section>;
 }
+type PendingPhoto={key:string;file:File;alt:string};
+type PendingVariant={name:string;sku:string;price_pkr:string;compare_at_pkr:string;stock:string;verified:boolean;is_active:boolean};
+function LocalPhoto({photo}:{photo:PendingPhoto}){
+ const image=useRef<HTMLImageElement>(null);
+ useEffect(()=>{const node=image.current;if(!node)return;const url=URL.createObjectURL(photo.file);node.src=url;return()=>{node.removeAttribute("src");URL.revokeObjectURL(url);};},[photo.file]);
+ // eslint-disable-next-line @next/next/no-img-element
+ return <img ref={image} className="ps-local-photo" alt={photo.alt||photo.file.name} width={320} height={240}/>;
+}
+function PendingMedia({photos,onChange,disabled}:{photos:PendingPhoto[];onChange:(photos:PendingPhoto[])=>void;disabled:boolean}){
+ const input=useRef<HTMLInputElement>(null),[error,setError]=useState("");
+ function add(files:File[]){
+  const valid=files.filter(f=>["image/png","image/jpeg","image/webp"].includes(f.type)&&f.size>=16&&f.size<=3500000);
+  const room=Math.max(0,20-photos.length);
+  onChange([...photos,...valid.slice(0,room).map(file=>({key:crypto.randomUUID(),file,alt:""}))]);
+  setError(valid.length!==files.length?"Some files were excluded. Choose PNG, JPEG or WebP up to 3.5 MB.":valid.length>room?"A maximum of 20 images may be queued at once.":"");
+ }
+ function move(i:number,delta:number){const next=[...photos];if(i+delta<0||i+delta>=next.length)return;[next[i],next[i+delta]]=[next[i+delta],next[i]];onChange(next);}
+ return <Card title="Product media" description="Select images now. They are uploaded securely to Cloudinary when you save the draft.">
+  <div className="ps-drop" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(!disabled)add(Array.from(e.dataTransfer.files));}}><DashboardIcon name="products"/><strong>Add product images</strong><small>PNG, JPEG or WebP · up to 3.5 MB each</small><button type="button" className="ow-primary" disabled={disabled||photos.length>=20} onClick={()=>input.current?.click()}>Choose images</button><input className="ps-file-input" type="file" multiple accept="image/png,image/jpeg,image/webp" ref={input} aria-label="Choose product images" disabled={disabled} onChange={e=>{add(Array.from(e.target.files??[]));e.target.value="";}}/></div>
+  {error&&<NoticeBar notice={{message:error,error:true}}/>}
+  {photos.length>0&&<div className="ps-pending-media">{photos.map((photo,i)=><article key={photo.key}><LocalPhoto photo={photo}/><strong>{i===0?"Featured image":"Image "+(i+1)}</strong><small>{photo.file.name}</small><label className="ow-field"><span>Alt text {i+1}</span><input maxLength={250} value={photo.alt} disabled={disabled} onChange={e=>onChange(photos.map(p=>p.key===photo.key?{...p,alt:e.target.value}:p))} placeholder="Describe the actual image"/></label><div className="ps-media-actions"><button className="ow-secondary" type="button" disabled={disabled||i===0} onClick={()=>move(i,-1)} aria-label={"Move image "+(i+1)+" earlier"}>↑</button><button className="ow-secondary" type="button" disabled={disabled||i===photos.length-1} onClick={()=>move(i,1)} aria-label={"Move image "+(i+1)+" later"}>↓</button><button className="ow-danger" type="button" disabled={disabled} onClick={()=>onChange(photos.filter(p=>p.key!==photo.key))}>Remove</button></div></article>)}</div>}
+  <p className="ps-hint">Images remain local until saved. Supply accurate alt text for each image. The first image is the featured image.</p>
+ </Card>;
+}
+function PendingPricing({items,onChange,disabled}:{items:PendingVariant[];onChange:(items:PendingVariant[])=>void;disabled:boolean}){
+ const [multiple,setMultiple]=useState(false),[option,setOption]=useState("Color"),[values,setValues]=useState("");
+ const blank=(name:string):PendingVariant=>({name,sku:"",price_pkr:"",compare_at_pkr:"",stock:"",verified:false,is_active:true});
+ const set=(index:number,patch:Partial<PendingVariant>)=>onChange(items.map((v,i)=>i===index?{...v,...patch}:v));
+ const combinations=Array.from(new Set(values.split(",").map(v=>v.trim()).filter(Boolean))).slice(0,20);
+ return <Card title="Pricing & inventory" description="Prepare a simple product or multiple variants before the first save. Enter only confirmed prices and physical stock.">
+  <label className="ow-check"><input type="checkbox" checked={multiple} disabled={disabled} onChange={e=>setMultiple(e.target.checked)}/> Product has multiple options</label>
+  {multiple&&<div className="ps-option-builder"><label className="ow-field"><span>Option name</span><input value={option} maxLength={40} onChange={e=>setOption(e.target.value)} disabled={disabled}/></label><label className="ow-field"><span>Option values (comma separated)</span><input value={values} maxLength={400} placeholder="Ivory, Black, Beige" onChange={e=>setValues(e.target.value)} disabled={disabled}/></label><button type="button" className="ow-secondary" disabled={disabled||!option.trim()||!combinations.length||items.length+combinations.length>20} onClick={()=>onChange([...items,...combinations.map(v=>blank(option.trim()+": "+v))])}>Add option variants</button></div>}
+  {!items.length&&<button type="button" className="ow-primary" disabled={disabled} onClick={()=>onChange([blank("Default")])}>Set product price & stock</button>}
+  {items.map((v,i)=><div className="ps-pending-variant" key={i}><div className="ps-inspector-heading"><h3>{v.name||"Variant "+(i+1)}</h3><button type="button" className="ps-text-button" disabled={disabled} onClick={()=>onChange(items.filter((_,j)=>i!==j))}>Remove variant</button></div><div className="ps-field-grid"><label className="ow-field"><span>Variant name {i+1}</span><input value={v.name} onChange={e=>set(i,{name:e.target.value})} maxLength={200} disabled={disabled}/></label><label className="ow-field"><span>SKU {i+1}</span><input value={v.sku} onChange={e=>set(i,{sku:e.target.value.toUpperCase()})} maxLength={64} disabled={disabled}/></label><label className="ow-field"><span>Selling price (PKR) {i+1}</span><input type="number" min=".01" step=".01" value={v.price_pkr} onChange={e=>set(i,{price_pkr:e.target.value,verified:false})} disabled={disabled}/></label><label className="ow-field"><span>Compare-at price {i+1} (optional)</span><input type="number" min=".01" step=".01" value={v.compare_at_pkr} onChange={e=>set(i,{compare_at_pkr:e.target.value,verified:false})} disabled={disabled}/></label><label className="ow-field"><span>Initial stock {i+1}</span><input type="number" min="0" max="1000000" step="1" value={v.stock} onChange={e=>set(i,{stock:e.target.value,verified:false})} disabled={disabled}/></label></div><label className="ow-check"><input type="checkbox" checked={v.verified} onChange={e=>set(i,{verified:e.target.checked})} disabled={disabled}/> Confirm actual price and physical stock for this variant</label></div>)}
+  {items.length>0&&items.length<20&&<button type="button" className="ow-secondary" disabled={disabled} onClick={()=>onChange([...items,blank("Variant "+(items.length+1))])}>+ Add variant</button>}
+  <p className="ps-hint">You can leave pricing empty when saving a draft. A confirmed variant and stock are required before publishing.</p>
+ </Card>;
+}
+function ProductPreview({draft,product,photos,variants,onClose}:{draft:Draft;product:Row;photos:PendingPhoto[];variants:PendingVariant[];onClose:()=>void}){
+ const dialog=useRef<HTMLDialogElement>(null);
+ useEffect(()=>{const element=dialog.current;if(element&&!element.open)element.showModal();return()=>{if(element?.open)element.close();};},[]);
+ return <dialog ref={dialog} className="ps-preview-dialog" onCancel={e=>{e.preventDefault();onClose();}} aria-labelledby="ps-preview-title"><div className="ps-preview-head"><div><p className="ow-eyebrow">Private preview · not a live listing</p><h2 id="ps-preview-title">Product preview</h2></div><button type="button" className="ow-secondary" onClick={onClose} autoFocus>Close preview</button></div><div className="ps-preview-body"><div>{photos[0]?<LocalPhoto photo={photos[0]}/>:<Thumb media={rows(product.media)[0]} large/>}</div><div><p className="ow-eyebrow">DWELLUNE</p><h3>{draft.name||"Untitled product"}</h3><strong className="ps-preview-price">{variants[0]?.price_pkr?"PKR "+variants[0].price_pkr:currency(product.price_minor)}</strong><p className="ps-description-text">{draft.description||"No description added."}</p>{draft.specs.length>0&&<dl className="ps-facts">{draft.specs.map((v,i)=><div key={i}><dt>{v.label}</dt><dd>{v.value}</dd></div>)}</dl>}<p className="ps-hint">Preview only. Checkout is disabled here.</p></div></div></dialog>;
+}
 function ProductEditor({product,categories}:{product:Row;categories:Row[]}){
  const id=str(product.id),existing=Boolean(id),status=str(product.status)||"draft",locked=status==="published";
  const router=useRouter(),[draft,setDraft]=useState(()=>draftFrom(product)),[baseline,setBaseline]=useState(()=>JSON.stringify(draftFrom(product))),[notice,setNotice]=useState<Notice|null>(null),[busy,setBusy]=useState(false),[verified,setVerified]=useState(false),[slugEdited,setSlugEdited]=useState(existing);
  const [section,setSection]=useState<EditorSection>("information");
+ const [photos,setPhotos]=useState<PendingPhoto[]>([]),[pendingVariants,setPendingVariants]=useState<PendingVariant[]>([]),[preview,setPreview]=useState(false),[createdId,setCreatedId]=useState(""),[saveProgress,setSaveProgress]=useState("");
+ const partial=Boolean(createdId)&&!existing;
+ const savingId=useRef("");
+ const submitLock=useRef(false);
  const tabs=useRef<HTMLDivElement>(null);
- const availableSections=editorSections.filter(item=>existing||!["media","pricing","publication"].includes(item.id));
- const dirty=JSON.stringify(draft)!==baseline;
+ const availableSections=editorSections;
+ const dirty=JSON.stringify(draft)!==baseline||photos.length>0||pendingVariants.length>0;
  const selectSection=(next:EditorSection)=>{setSection(next);setNotice(null);};
  const navigateTab=(next:EditorSection)=>{selectSection(next);requestAnimationFrame(()=>tabs.current?.querySelector<HTMLElement>("#ps-tab-"+next)?.focus());};
  const media=rows(product.media),variants=rows(product.variants);
  const active=variants.filter(v=>v.is_active===true);
  const checks=[
-  ["Product information",Boolean(str(product.name).trim()&&str(product.description).trim())],
-  ["Active category",product.category_active===true],
-  ["Product images",media.length>0&&media.length<=100&&!media.some(m=>m.storage_exists===false)],
-  ["Verified price and active variant",active.length>0],
-  ["Confirmed inventory",active.length>0&&active.every(v=>v.configured===true)],
-  ["SEO title and description",Boolean(str(product.seo_title).trim()&&str(product.seo_description).trim())],
+  ["Product information",Boolean(draft.name.trim()&&draft.description.trim())],
+  ["Active category",categories.some(c=>str(c.id)===draft.category_id&&c.is_active===true)],
+  ["Product images",existing?media.length>0&&media.length<=100&&!media.some(m=>m.storage_exists===false):photos.length>0&&photos.every(p=>p.alt.trim())],
+  ["Verified price and active variant",existing?active.length>0:pendingVariants.some(v=>v.verified&&Number(v.price_pkr)>0)],
+  ["Confirmed inventory",existing?active.length>0&&active.every(v=>v.configured===true):pendingVariants.length>0&&pendingVariants.every(v=>v.verified&&/^\\d+$/.test(v.stock))],
+  ["SEO title and description",Boolean(draft.seo_title.trim()&&draft.seo_description.trim())],
  ] as const;
  useEffect(()=>{
   if(!dirty)return;
@@ -151,38 +199,49 @@ function ProductEditor({product,categories}:{product:Row;categories:Row[]}){
  },[dirty]);
  const update=(key:Exclude<keyof Draft,"specs">,value:string)=>setDraft(d=>({...d,[key]:value}));
  const save=async(e:FormEvent<HTMLFormElement>)=>{
-  e.preventDefault();if(locked||busy)return;setNotice(null);
+  e.preventDefault();if(locked||busy||partial||submitLock.current)return;setNotice(null);
   if(!draft.name.trim()||!categories.some(c=>str(c.id)===draft.category_id&&c.is_active===true)){setSection("information");setNotice({message:"Enter a product title and choose an active category.",error:true});return;}
   if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(draft.slug)){setSection("seo");setNotice({message:"Enter a valid URL handle using lowercase letters, numbers and hyphens.",error:true});return;}
-  setBusy(true);
+  if(!existing&&photos.some(p=>!p.alt.trim())){setSection("media");setNotice({message:"Add alt text to every selected image before saving.",error:true});return;}
+  if(!existing&&pendingVariants.some(v=>!v.name.trim()||!/^[A-Z0-9][A-Z0-9_-]{0,63}$/.test(v.sku)||!/^\d{1,8}(?:\.\d{1,2})?$/.test(v.price_pkr)||Number(v.price_pkr)<=0||Number(v.price_pkr)>21474836.47||v.compare_at_pkr!==""&&(!/^\d{1,8}(?:\.\d{1,2})?$/.test(v.compare_at_pkr)||Number(v.compare_at_pkr)<=Number(v.price_pkr)||Number(v.compare_at_pkr)>21474836.47)||!/^\d{1,7}$/.test(v.stock)||Number(v.stock)>1000000||!v.verified)||!existing&&new Set(pendingVariants.map(v=>v.sku)).size!==pendingVariants.length){setSection("pricing");setNotice({message:"Complete all queued variants with unique SKUs, valid prices and confirmed stock, or remove unfinished variants.",error:true});return;}
+  submitLock.current=true;setBusy(true);setSaveProgress("Saving product information…");
   try{
    const specs=draft.specs.filter(v=>v.label.trim()||v.value.trim());
    if(specs.some(v=>!v.label.trim()||!v.value.trim())||new Set(specs.map(v=>v.label.trim())).size!==specs.length){setSection("specifications");throw {message:"Complete each specification and use unique labels."};}
    const {specs:unused,...fields}=draft;void unused;
-   const r=await mutate("save",{...fields,id:id||null,specifications:Object.fromEntries(specs.map(v=>[v.label.trim(),v.value.trim()]))});
-   setBaseline(JSON.stringify(draft));setNotice({message:"Product draft saved."});
-   if(!existing&&r.id)router.replace(editorUrl(r.id));else router.refresh();
-  }catch(e){setNotice(failure(e));}finally{setBusy(false);}
+   const r=await mutate("save",{...fields,id:id||savingId.current||null,specifications:Object.fromEntries(specs.map(v=>[v.label.trim(),v.value.trim()]))});
+   if(!existing){
+    const target=r.id||savingId.current;if(!target)throw Error("Draft save could not be confirmed. Check the catalog before retrying.");
+    savingId.current=target;setCreatedId(target);
+    for(const [i,v] of pendingVariants.entries()){setSaveProgress("Saving variant "+(i+1)+" of "+pendingVariants.length+"…");await mutate("variant",{...v,product_id:target});setPendingVariants(list=>list.filter(item=>item!==v));}
+    for(const [i,photo] of photos.entries()){setSaveProgress("Uploading image "+(i+1)+" of "+photos.length+"…");const f=new FormData();f.set("action","upload");f.set("product",target);f.set("alt",photo.alt.trim());f.set("file",photo.file);const result=await sendMedia(f,n=>setSaveProgress("Uploading image "+(i+1)+" of "+photos.length+" · "+n+"%"));if(result!=="saved")throw Error("Image attachment could not be confirmed ("+result+"). Open the saved draft and check its media before retrying.");setPhotos(list=>list.filter(p=>p.key!==photo.key));}
+    setBaseline(JSON.stringify(draft));setNotice({message:"Product draft saved with its selected media and pricing."});router.replace(editorUrl(target));return;
+   }
+   setBaseline(JSON.stringify(draft));setNotice({message:"Product draft saved."});router.refresh();
+  }catch(e){setNotice(failure(e));}finally{setBusy(false);setSaveProgress("");submitLock.current=false;}
  };
  async function action(kind:string,payload:object){
   if(dirty){setNotice({message:"Save or discard your unsaved product changes first.",error:true});return;}
   setBusy(true);setNotice(null);
-  try{const result=await mutate(kind,payload);setNotice({message:kind==="status"?"Product status updated.":result.message});if(kind!=="validate")setVerified(false);if(kind==="duplicate"&&result.id)router.push(editorUrl(result.id));else if(kind!=="validate")router.refresh();}
+  try{const result=await mutate(kind,payload);setNotice({message:kind==="status"?"Product status updated.":result.message});if(kind!=="validate")setVerified(false);if(kind==="delete")router.replace(catalogUrl);else if(kind==="duplicate"&&result.id)router.push(editorUrl(result.id));else if(kind!=="validate")router.refresh();}
   catch(e){setNotice(failure(e));}finally{setBusy(false);}
  }
  return <div className="ps-studio">
   <header className="ps-studio-header">
    <div className="ps-studio-identity"><Link prefetch={false} className="ps-back ps-back-icon" href={catalogUrl} aria-label="Back to products">←</Link><div><p className="ow-eyebrow">Catalog / Product editor</p><h1>{existing?str(product.name):"Add product"}</h1><div className="ps-identity-meta"><Status value={status}/><span>{existing?str(product.slug):"New private draft"}</span></div></div></div>
-   <div className="ps-header-actions">{locked?<><Link className="ow-secondary ps-action" href={"/products/"+str(product.slug)} target="_blank">View store <DashboardIcon name="external"/></Link><button className="ow-primary" type="button" disabled={busy} onClick={()=>{if(window.confirm("Move this product to draft? It will temporarily be hidden from the storefront while you edit it."))void action("status",{id,status:"draft"});}}>Edit product</button></>:<button form="ps-product-form" className="ow-primary" type="submit" disabled={busy||existing&&!dirty}>{busy?"Saving…":existing?"Save changes":"Create draft"}</button>}</div>
+   <div className="ps-header-actions"><button className="ow-secondary" type="button" disabled={busy} onClick={()=>setPreview(true)}>Preview product</button>{locked?<><Link className="ow-secondary ps-action" href={"/products/"+str(product.slug)} target="_blank">View store <DashboardIcon name="external"/></Link><button className="ow-primary" type="button" disabled={busy} onClick={()=>{if(window.confirm("Move this product to draft? It will temporarily be hidden from the storefront while you edit it."))void action("status",{id,status:"draft"});}}>Edit product</button></>:<button form="ps-product-form" className="ow-primary" type="submit" disabled={busy||partial||existing&&!dirty}>{busy?"Saving…":existing?"Save changes":"Save draft"}</button>}</div>
   </header>
-  {dirty&&<div className="ps-unsaved" role="status"><span><DashboardIcon name="clock"/> Unsaved changes</span><button className="ps-text-button" type="button" onClick={()=>setDraft(JSON.parse(baseline) as Draft)}>Discard changes</button></div>}
+  {preview&&<ProductPreview draft={draft} product={product} photos={photos} variants={pendingVariants} onClose={()=>setPreview(false)}/>}
+  {saveProgress&&<div className="ps-notice" role="status">{saveProgress}</div>}
+  {partial&&!busy&&<div className="ps-notice" data-error="true" role="alert"><div><strong>The draft exists, but its full save was not confirmed.</strong><p>Open the saved draft to inspect attached images and variants before retrying. Unsent local files must be selected again if you leave.</p><Link className="ps-text-link" href={editorUrl(createdId)}>Open saved draft</Link></div></div>}
+  {dirty&&<div className="ps-unsaved" role="status"><span><DashboardIcon name="clock"/> Unsaved changes</span><button className="ps-text-button" type="button" disabled={busy||partial} onClick={()=>{setDraft(JSON.parse(baseline) as Draft);setPhotos([]);setPendingVariants([]);}}>Discard changes</button></div>}
   <NoticeBar notice={notice}/>
   <div className="ps-editor-tabs" role="tablist" aria-label="Product editor sections" ref={tabs} onKeyDown={event=>{const current=availableSections.findIndex(item=>item.id===section);const next=event.key==="ArrowRight"?(current+1)%availableSections.length:event.key==="ArrowLeft"?(current-1+availableSections.length)%availableSections.length:event.key==="Home"?0:event.key==="End"?availableSections.length-1:-1;if(next>=0){event.preventDefault();navigateTab(availableSections[next].id);}}}>
    {availableSections.map(item=><button type="button" role="tab" key={item.id} id={"ps-tab-"+item.id} aria-controls={"ps-panel-"+item.id} aria-selected={section===item.id} tabIndex={section===item.id?0:-1} onClick={()=>selectSection(item.id)}><DashboardIcon name={item.icon}/><span>{item.label}</span></button>)}
   </div>
   <div className="ps-studio-layout">
    <div className="ps-editor-main">
-    <form id="ps-product-form" noValidate onSubmit={save}><fieldset disabled={busy||locked}>
+    <form id="ps-product-form" noValidate onSubmit={save}><fieldset disabled={busy||locked||partial}>
      <EditorPanel id="information" active={section}>{locked?<Card title="Product details" description="Currently visible in the storefront."><dl className="ps-facts"><div><dt>Product title</dt><dd>{str(product.name)}</dd></div><div><dt>Category</dt><dd>{str(product.category_name)||"Not set"}</dd></div><div><dt>Description</dt><dd className="ps-description-text">{str(product.description)||"No description"}</dd></div></dl></Card>:<Card id="ps-information" title="Product information" description="The customer-facing title, description and collection.">
     {textField("Product title","name",draft.name,value=>setDraft(d=>({...d,name:value,slug:slugEdited?d.slug:slugify(value)})),200,true)}
     <label className="ow-field"><span>Category</span><select name="category_id" aria-label="Category" value={draft.category_id} onChange={e=>update("category_id",e.target.value)} required><option value="">Choose category</option>{categories.map(c=><option key={str(c.id)} value={str(c.id)} disabled={c.is_active!==true}>{str(c.name)}{c.is_active===true?"":" (inactive)"}</option>)}</select></label><Description value={draft.description} onChange={v=>update("description",v)} disabled={busy||locked}/>
@@ -199,26 +258,27 @@ function ProductEditor({product,categories}:{product:Row;categories:Row[]}){
     <button type="button" className="ow-secondary" onClick={()=>setDraft(d=>({...d,seo_title:d.seo_title||d.name.slice(0,120),seo_description:d.seo_description||d.description.trim().replace(/\s+/g," ").slice(0,160)}))}>Prepare SEO from product text</button>
    </Card>}</EditorPanel>
     </fieldset></form>
-    {existing&&<><EditorPanel id="media" active={section}><MediaPanel product={product} disabled={busy||dirty||locked} readOnly={locked} refresh={()=>router.refresh()}/></EditorPanel><EditorPanel id="pricing" active={section}><VariantsPanel product={product} disabled={busy||dirty||locked} readOnly={locked} refresh={()=>router.refresh()}/></EditorPanel></>}
-    <EditorPanel id="ai" active={section}>{locked?<Card title="AI assistant" description="Move this product to draft before applying AI-generated changes."><p className="ps-hint">The existing product stays unchanged until you review and save an edited draft.</p></Card>:<Card title="AI assistance"><AIAssist draft={draft} onApply={d=>{setDraft(d);setSlugEdited(true);}} disabled={busy||locked}/></Card>}</EditorPanel>
-    {existing&&<EditorPanel id="publication" active={section}><Card title="Publication" className="ps-publication" description="Review the saved product, media, pricing and inventory before making it available.">
+    <EditorPanel id="media" active={section}>{existing?<MediaPanel product={product} disabled={busy||dirty||locked} readOnly={locked} refresh={()=>router.refresh()}/>:<PendingMedia photos={photos} onChange={setPhotos} disabled={busy||partial}/>}</EditorPanel><EditorPanel id="pricing" active={section}>{existing?<VariantsPanel product={product} disabled={busy||dirty||locked} readOnly={locked} refresh={()=>router.refresh()}/>:<PendingPricing items={pendingVariants} onChange={setPendingVariants} disabled={busy||partial}/>}</EditorPanel>
+    <EditorPanel id="ai" active={section}>{locked?<Card title="AI assistant" description="Move this product to draft before applying AI-generated changes."><p className="ps-hint">The existing product stays unchanged until you review and save an edited draft.</p></Card>:<Card title="AI assistance"><AIAssist draft={draft} onApply={d=>{setDraft(d);setSlugEdited(true);}} disabled={busy||locked||partial}/></Card>}</EditorPanel>
+    <EditorPanel id="publication" active={section}><Card title="Publication" className="ps-publication" description="Review the saved product, media, pricing and inventory before making it available.">
     <div className="ps-readiness"><strong>{checks.filter(([,ok])=>ok).length} of {checks.length} requirements</strong><progress aria-label="Saved product publication requirements" value={checks.filter(([,ok])=>ok).length} max={checks.length}/></div>
-    <ul className="ps-checklist">{checks.map(([label,ok])=><li key={label} data-ready={ok}><DashboardIcon name={ok?"check":"alert"}/><span>{label}</span><small>{ok?"Ready":"Required"}</small></li>)}</ul>
+    <ul className="ps-checklist">{checks.map(([label,ok])=><li key={label} data-ready={ok}><DashboardIcon name={ok?"check":"alert"}/><button type="button" className="ps-check-link" onClick={()=>navigateTab(label==="Product images"?"media":label==="SEO title and description"?"seo":label.includes("variant")||label.includes("inventory")?"pricing":"information")}>{label}</button><small>{ok?"Ready":"Required"}</small></li>)}</ul>
     <p className="ps-hint">Attached images are checked for delivery at publication. Zero stock is allowed when confirmed.</p>{media.some(m=>m.storage_exists===false)&&<p className="ps-hint" role="alert">An attached image file is missing. Upload a replacement and remove the broken record.</p>}
+    {!existing&&<><p className="ps-hint">Save the private draft first. The server will verify the stored data and image delivery before publication.</p><button form="ps-product-form" className="ow-primary ps-full" type="submit" disabled={busy||partial}>Save draft & review</button></>}
     {existing&&<button className="ow-secondary ps-full" type="button" disabled={busy||dirty} onClick={()=>action("validate",{id})}>Check publication readiness</button>}
     {existing&&status!=="published"&&<><label className="ow-check ps-verify"><input type="checkbox" checked={verified} onChange={e=>setVerified(e.target.checked)}/> I verified actual product facts, images, price and stock.</label><button className="ow-primary ps-full" type="button" disabled={busy||dirty||!verified||checks.some(([,ok])=>!ok)} onClick={()=>action("status",{id,status:"published",verified:true})}>Publish product</button></>}
     {existing&&status==="published"&&<><Link className="ow-secondary ps-action ps-full" href={"/products/"+str(product.slug)} target="_blank">View storefront <DashboardIcon name="external"/></Link><button className="ow-secondary ps-full" type="button" disabled={busy} onClick={()=>action("status",{id,status:"draft"})}>Unpublish to draft</button></>}
     {existing&&status==="archived"&&<button type="button" className="ow-secondary ps-full" disabled={busy||dirty} onClick={()=>action("status",{id,status:"draft"})}>Restore draft</button>}
-   </Card>{existing&&<Card title="Product actions"><button className="ow-secondary ps-full" type="button" disabled={busy||dirty} onClick={()=>action("duplicate",{id})}>Duplicate as draft</button><small>Copies product text only, not media, price or stock.</small>{status!=="archived"&&<button className="ow-danger ps-full" type="button" disabled={busy||dirty} onClick={()=>{if(window.confirm("Archive this product and remove it from the storefront?"))void action("status",{id,status:"archived"});}}>Archive product</button>}</Card>}</EditorPanel>}
+   </Card>{existing&&<Card title="Product actions"><button className="ow-secondary ps-full" type="button" disabled={busy||dirty} onClick={()=>action("duplicate",{id})}>Duplicate as draft</button><small>Copies product text only, not media, price or stock.</small>{status!=="archived"&&<button className="ow-danger ps-full" type="button" disabled={busy||dirty} onClick={()=>{if(window.confirm("Archive this product and remove it from the storefront?"))void action("status",{id,status:"archived"});}}>Archive product</button>}{status!=="published"&&<><button className="ow-danger ps-full" type="button" disabled={busy||dirty||media.length>0||variants.length>0} onClick={()=>{if(window.confirm("Permanently delete this empty product record? This cannot be undone."))void action("delete",{id,confirmation:str(product.name)});}}>Delete product</button><small>Permanent deletion is available only for unpublished products without media or variants. Archive products with inventory or history instead.</small></>}</Card>}</EditorPanel>
    </div>
    <aside className="ps-studio-aside" aria-label="Product summary">
     <Card title="Product summary" className="ps-summary-card">
-     <div className="ps-summary-product"><Thumb key={str(media[0]?.path)} media={media[0]} large/><div><h3>{draft.name||"Untitled product"}</h3><strong>{currency(product.price_minor)}</strong><small>{str(product.category_name)||categories.find(c=>str(c.id)===draft.category_id)?.name as string||"No category"}</small></div></div>
-     <div className="ps-summary-stats"><button type="button" disabled={!existing} onClick={()=>navigateTab("media")}><span>Images</span><strong>{media.length}</strong></button><button type="button" disabled={!existing} onClick={()=>navigateTab("pricing")}><span>Variants</span><strong>{variants.length}</strong></button></div>
-     <div className="ps-summary-readiness"><div><strong>Publication readiness</strong><span>{checks.filter(([,ok])=>ok).length}/{checks.length}</span></div><progress aria-label="Publication requirements completed" value={checks.filter(([,ok])=>ok).length} max={checks.length}/><p>{locked?"Published to storefront":existing?"Saved data requirements":"Save a draft to add media and pricing."}</p>{existing&&<button type="button" className="ow-secondary ps-full" onClick={()=>navigateTab("publication")}>Manage publication <DashboardIcon name="arrow"/></button>}</div>
+     <div className="ps-summary-product">{photos[0]?<LocalPhoto photo={photos[0]}/>:<Thumb key={str(media[0]?.path)} media={media[0]} large/>}<div><h3>{draft.name||"Untitled product"}</h3><strong>{pendingVariants[0]?.price_pkr?"PKR "+pendingVariants[0].price_pkr:currency(product.price_minor)}</strong><small>{str(product.category_name)||categories.find(c=>str(c.id)===draft.category_id)?.name as string||"No category"}</small></div></div>
+     <div className="ps-summary-stats"><button type="button" onClick={()=>navigateTab("media")}><span>Images</span><strong>{media.length+photos.length}</strong></button><button type="button" onClick={()=>navigateTab("pricing")}><span>Variants</span><strong>{variants.length+pendingVariants.length}</strong></button></div>
+     <div className="ps-summary-readiness"><div><strong>Publication readiness</strong><span>{checks.filter(([,ok])=>ok).length}/{checks.length}</span></div><progress aria-label="Publication requirements completed" value={checks.filter(([,ok])=>ok).length} max={checks.length}/><p>{locked?"Published to storefront":existing?"Review and save before publishing.":"Local preparation · not yet saved."}</p><button type="button" className="ow-secondary ps-full" onClick={()=>navigateTab("publication")}>Review publication <DashboardIcon name="arrow"/></button></div>
     </Card>
     {locked&&<div className="ps-readonly-note"><DashboardIcon name="check"/><div><strong>Live product</strong><p>Use Edit product to move it to draft safely. No live details are changed until you choose to do so.</p></div></div>}
-    {!existing&&<div className="ps-readonly-note"><DashboardIcon name="alert"/><div><strong>Start with the essentials</strong><p>Save the title and category first. Media, pricing and publication unlock after creation.</p></div></div>}
+    {!existing&&<div className="ps-readonly-note"><DashboardIcon name="alert"/><div><strong>Start with the essentials</strong><p>Prepare details, images and pricing in any order. Save once to create a private product.</p></div></div>}
    </aside>
   </div>
  </div>;

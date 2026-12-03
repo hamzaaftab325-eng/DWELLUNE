@@ -3,7 +3,7 @@ import { getSupabaseOrigin } from "@/lib/supabase-origin";
 import type { Workspace, WorkspaceQuery } from "./workspace-contract";
 
 const jwtShape = /^[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+$/;
-type RpcName = "owner_product_studio" | "owner_product_mutation" | "owner_workspace" | "owner_catalog_action" | "owner_order_transition" | "owner_media_attach" | "owner_media_detach" | "owner_cloudinary_attach" | "get_catalog_media_delivery";
+type RpcName = "owner_delete_empty_product" | "owner_product_studio" | "owner_product_mutation" | "owner_workspace" | "owner_catalog_action" | "owner_order_transition" | "owner_media_attach" | "owner_media_detach" | "owner_cloudinary_attach" | "get_catalog_media_delivery";
 type Failure = "denied" | "invalid" | "unavailable";
 
 export function ownerConnection(token: string | undefined) {
