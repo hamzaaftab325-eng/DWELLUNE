@@ -3,6 +3,7 @@ export type Section = typeof sections[number];
 export type Row = Record<string, unknown>;
 export type Workspace = {
   rows?: Row[];
+  counts?: Record<string,number>;
   total?: number;
   categories?: Row[];
   movements?: Row[];

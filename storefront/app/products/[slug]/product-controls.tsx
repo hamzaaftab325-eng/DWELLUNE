@@ -20,7 +20,7 @@ export function ProductOptions({ variants, orderingEnabled }: { variants: Produc
 
   return (
     <div className={styles.options}>
-      <p className={styles.price}>{price}</p>
+      <div className={styles.priceRow}><p className={styles.price}>{price}</p>{selectedVariant.compareAtMinor!==undefined&&<p className={styles.comparePrice}><span className="sr-only">Reference price </span><del>{formatPkr(selectedVariant.compareAtMinor)}</del></p>}</div>
 
       {variants.length > 1 && (
         <fieldset className={styles.variants}>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { filters, type Workspace, type WorkspaceQuery, type Section } from "@/app/owner/workspace-contract";
-import { Products, Inventory } from "./catalog-panels";
+import { Inventory } from "./catalog-panels";
+import { ProductStudio } from "./product-studio";
 import { Orders, Customers, Delivery, Settings } from "./operations-panels";
 import { DashboardShell } from "./shell";
 import { Overview } from "./overview";
@@ -29,12 +30,13 @@ function SearchControls({params}:{params:WorkspaceQuery}) {
   </form>;
 }
 const messages:Record<string,string>={saved:"Changes saved.",invalid:"Update rejected. Check the fields and publication requirements.",denied:"Your owner session expired or access was denied. Sign in again.",unavailable:"The update could not be confirmed. Refresh the workspace before retrying.",upload_failed:"Image upload failed. Check the file and retry.",media_config:"Cloudinary is not configured on this deployment. Ask the owner to configure its server credentials.",media_pending:"The image upload may have succeeded, but attachment could not be confirmed. Check the gallery before retrying.",media_unlinked:"The image was unlinked, but storage cleanup could not be confirmed."};
-export function OwnerWorkspace({data,params,result}:{data:Workspace;params:WorkspaceQuery;result?:string}) {
+export function OwnerWorkspace({data,params,result,productView}:{data:Workspace;params:WorkspaceQuery;result?:string;productView?:string}) {
   const {section,offset}=params;
+  if(section==="products")return <DashboardShell section={section}>{result&&Object.hasOwn(messages,result)&&<p role="status" className="ow-notice" data-success={result==="saved"}>{messages[result]}</p>}<ProductStudio data={data} params={params} view={productView}/></DashboardShell>;
   return <DashboardShell section={section}><header className="ow-heading"><div><p className="ow-eyebrow">{section==="overview"?"Commerce / Analytics":"Commerce workspace"}</p><h1>{labels[section]}</h1><p>{descriptions[section]}</p></div></header>
       {result&&Object.hasOwn(messages,result)&&<p role="status" className="ow-notice" data-success={result==="saved"}>{messages[result]}</p>}
       <SearchControls params={params}/>
-      {section==="overview"?<Overview data={data} params={params}/>:section==="products"?<Products data={data}/>:section==="inventory"?<Inventory data={data}/>:section==="orders"?<Orders data={data}/>:section==="customers"?<Customers data={data}/>:section==="delivery"?<Delivery data={data}/>:<Settings data={data}/>}
+      {section==="overview"?<Overview data={data} params={params}/>:section==="inventory"?<Inventory data={data}/>:section==="orders"?<Orders data={data}/>:section==="customers"?<Customers data={data}/>:section==="delivery"?<Delivery data={data}/>:<Settings data={data}/>}
       {typeof data.total==="number"&&<nav className="ow-pagination" aria-label="Pagination"><span>{data.total} records{data.total>0?` · ${offset+1}–${Math.min(offset+50,data.total)}`:""}</span>{offset>0&&<Link href={href(params,{offset:Math.max(0,offset-50)})}>Previous</Link>}{offset+50<data.total&&<Link href={href(params,{offset:offset+50})}>Next</Link>}</nav>}
     </DashboardShell>;
 }

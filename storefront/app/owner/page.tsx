@@ -3,12 +3,14 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { Alert, Button, Container, EmptyState, Input, Stack } from "@/components/ui/ui";
 import { OwnerWorkspace } from "@/components/dashboard/workspace";
+import { getProductStudio } from "./product-studio-server";
 import { getWorkspace } from "./workspace-server";
 import { getSection, filterFor, sortFor, type WorkspaceQuery } from "./workspace-contract";
 import { sessionCookie } from "./owner-session";
 import "./owner.css";
 import "./workspace.css";
 import "./dashboard.css";
+import "./product-studio.css";
 
 export const dynamic = "force-dynamic";
 
@@ -56,11 +58,12 @@ export default async function OwnerPage({searchParams}:PageProps) {
     offset:Number.isSafeInteger(offset)&&offset>=0&&offset<=1000000?offset:0,
     query:typeof query.q==="string"?query.q.trim().slice(0,100):"",
     filter:filterFor(section,query.filter),sort:sortFor(query.sort)};
-  const result=await getWorkspace(token,params);
+  const productView=section==="products"&&typeof query.product==="string"?query.product:undefined;
+  const result=section==="products"?await getProductStudio(token,params,productView==="new"?undefined:productView):await getWorkspace(token,params);
   return <>
     {result.kind!=="loaded"&&<header className="owner-orders-header"><Container className="owner-orders-bar"><Link className="owner-orders-brand" href="/">Dwellune</Link>{token&&<SignOutForm/>}</Container></header>}
     <main id="main" tabIndex={-1}>
-      {result.kind==="loaded"?<OwnerWorkspace data={result.data} params={params} result={typeof query.result==="string"?query.result:undefined}/>:
+      {result.kind==="loaded"?<OwnerWorkspace data={result.data} params={params} productView={productView} result={typeof query.result==="string"?query.result:undefined}/>:
         <Container className="owner-orders-main"><h1 className="display-heading">{result.kind==="denied"?"Owner sign-in":"Workspace unavailable"}</h1>
           {result.kind==="denied"?<LoginForm notice={typeof query.notice==="string"?query.notice:undefined}/>:<EmptyState title="Workspace could not load" description="Refresh or sign in again."/>}
         </Container>}

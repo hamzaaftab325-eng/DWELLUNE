@@ -8,9 +8,6 @@ import { checkOwner, ownerConnection, ownerRpc, ownerPrivateHeaders as headers, 
 const limit = 3_500_000;
 const extensions: Record<string,string> = {"image/webp":"webp","image/png":"png","image/jpeg":"jpg"};
 
-function redirect(result: string) {
-  return new NextResponse(null,{status:303,headers:{...headers,Location:"/owner?section=products&result="+result}});
-}
 
 async function readMultipart(request: Request) {
   const contentType = request.headers.get("content-type");
@@ -41,6 +38,7 @@ function signatureMatches(bytes: Uint8Array,type: string) {
   return false;
 }
 export async function POST(request: NextRequest) {
+  const redirect=(result:string)=>request.headers.get("accept")==="application/json"?NextResponse.json({result},{headers,status:result==="saved"?200:result==="media_unlinked"||result==="media_pending"?202:422}):new NextResponse(null,{status:303,headers:{...headers,Location:"/owner?section=products&result="+result}});
   if (!isSameOriginPost(request)) return new Response(null,{status:403,headers});
   const token = request.cookies.get(sessionCookie)?.value;
   const access = await checkOwner(token);

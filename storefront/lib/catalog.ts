@@ -6,6 +6,7 @@ type CatalogVariant = {
   sku: string;
   name: string;
   priceMinor: number;
+  compareAtMinor?: number;
   currency: "PKR";
   inStock: boolean;
 };
@@ -169,6 +170,7 @@ function parseProduct(value: unknown, expectedSlug: string): Omit<CatalogProduct
       sku: nonEmptyText(variant.sku),
       name: nonEmptyText(variant.name),
       priceMinor: integer(variant.price_minor, 1),
+      compareAtMinor: typeof variant.compare_at_minor === "number" && Number.isSafeInteger(variant.compare_at_minor) && variant.compare_at_minor > integer(variant.price_minor, 1) ? variant.compare_at_minor : undefined,
       currency: "PKR",
       inStock: variant.in_stock,
     };
