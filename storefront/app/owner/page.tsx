@@ -14,6 +14,8 @@ import "./dashboard.css";
 import "./product-studio.css";
 import "./admin-registers.css";
 import "./admin-motion.css";
+import "./analytics.css";
+import {reportParams} from "./analytics-contract";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +63,7 @@ export default async function OwnerPage({searchParams}:PageProps) {
     offset:Number.isSafeInteger(offset)&&offset>=0&&offset<=1000000?offset:0,
     query:typeof query.q==="string"?query.q.trim().slice(0,100):"",
     filter:filterFor(section,query.filter),sort:sortFor(query.sort)};
+  if(section==="analytics"||section==="overview")params.report=reportParams(query,section==="overview"?params.days:undefined);
   const productView=section==="products"&&typeof query.product==="string"?query.product:undefined;
   const orderView=section==="orders"&&typeof query.order==="string"?query.order:undefined;
   const result=orderView!==undefined?await getOrderDetail(token,orderView):section==="products"?await getProductStudio(token,params,productView==="new"?undefined:productView):await getWorkspace(token,params);

@@ -1,7 +1,8 @@
-export const sections = ["overview", "products", "inventory", "orders", "customers", "discounts", "delivery", "settings"] as const;
+export const sections = ["overview", "analytics", "products", "inventory", "orders", "customers", "discounts", "delivery", "settings"] as const;
 export type Section = typeof sections[number];
 export type Row = Record<string, unknown>;
 export type Workspace = {
+  analytics?: Row;
   rows?: Row[];
   reconciliation?: Row;
   summary?: Row;
@@ -25,6 +26,7 @@ export type Workspace = {
 };
 export const filters: Record<Section, readonly string[]> = {
   overview: ["all"],
+  analytics: ["all"],
   products: ["all", "draft", "published", "archived"],
   inventory: ["all", "low", "out", "reserved", "inactive", "unconfigured", "missing_cost"],
   orders: ["all", "placed", "confirmed", "shipped", "delivered", "cancelled", "returned", "paid", "unpaid"],
@@ -54,6 +56,7 @@ export function sortFor(value: unknown) {
 export type WorkspaceQuery = {
   tab?: "movements" | "reconciliation";
   section: Section;
+  report?: {start:string;end:string;grain:"day"|"week"|"month";view:"overview"|"sales"|"products"|"customers"|"finance";preset:string;invalidRange?:boolean};
   days: number;
   offset: number;
   query: string;

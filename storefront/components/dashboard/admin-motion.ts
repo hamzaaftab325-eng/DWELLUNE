@@ -27,7 +27,7 @@ export function useAdminMotion(content:RefObject<HTMLDivElement|null>,key:string
   void import("gsap").then(({gsap})=>{
    if(stopped||preference.matches||performance.now()-start>220||document.visibilityState!=="visible")return;
    const targets=Array.from(root.querySelectorAll<HTMLElement>(
-    ":scope > .ow-heading, :scope > .ar-metrics, :scope > .ar-register, :scope > .ps-list, :scope > .ps-studio, :scope > .ar-order-heading, :scope > .ow-panel"
+    ":scope > .ow-heading, :scope > .ar-metrics, :scope > .an-kpis, :scope > .an-grid, :scope > .ar-register, :scope > .ps-list, :scope > .ps-studio, :scope > .ar-order-heading, :scope > .ow-panel"
    )).filter(element=>{
     const bounds=element.getBoundingClientRect();
     return bounds.height>0&&bounds.bottom>0&&bounds.top<window.innerHeight&&!element.contains(document.activeElement);

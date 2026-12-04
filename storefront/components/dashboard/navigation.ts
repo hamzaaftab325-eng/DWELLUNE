@@ -1,7 +1,7 @@
 import type { Section } from "@/app/owner/workspace-contract";
 
 export const navigation: { label: string; items: { section: Section; label: string; description: string }[] }[] = [
-  {label:"Workspace",items:[{section:"overview",label:"Overview",description:"Store performance and priorities"}]},
+  {label:"Workspace",items:[{section:"overview",label:"Overview",description:"Store performance and priorities"},{section:"analytics",label:"Analytics",description:"Sales, products, customers and finance"}]},
   {label:"Commerce",items:[
     {section:"products",label:"Products",description:"Catalog, categories and product media"},
     {section:"inventory",label:"Inventory",description:"Variants, prices and physical stock"},

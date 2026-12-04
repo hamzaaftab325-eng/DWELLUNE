@@ -18,6 +18,7 @@ const paths:Record<string,ReactNode>={
  clock:<><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
  alert:<><path d="m12 3 10 18H2L12 3ZM12 9v5M12 17h.01"/></>,
  check:<path d="m5 12 4 4L19 6"/>,
+ analytics:<><path d="M3 3v18h18M7 15l4-4 4 2 5-7"/></>,
  chart:<><path d="M3 3v18h18M7 15l4-4 4 2 5-7"/></>,
  download:<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>,
  calendar:<><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></>,

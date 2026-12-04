@@ -3,7 +3,7 @@ import { getSupabaseOrigin } from "@/lib/supabase-origin";
 import type { Workspace, WorkspaceQuery } from "./workspace-contract";
 
 const jwtShape = /^[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+$/;
-type RpcName = "owner_promotion_directory" | "owner_promotion_save" | "owner_customer_directory" | "owner_customer_contact_save" | "owner_inventory_read" | "owner_inventory_apply" | "owner_inventory_configure" | "owner_order_export" | "owner_order_reconciliation" | "owner_order_ops_read" | "owner_order_ops_mutate" | "owner_order_bulk_confirm" | "owner_remove_or_replace_media" | "owner_delete_product" | "owner_product_cleanup" | "owner_product_studio" | "owner_product_mutation" | "owner_workspace" | "owner_catalog_action" | "owner_order_transition" | "owner_media_attach" | "owner_media_detach" | "owner_cloudinary_attach" | "get_catalog_media_delivery";
+type RpcName = "owner_analytics_report" | "owner_analytics_export" | "owner_promotion_directory" | "owner_promotion_save" | "owner_customer_directory" | "owner_customer_contact_save" | "owner_inventory_read" | "owner_inventory_apply" | "owner_inventory_configure" | "owner_order_export" | "owner_order_reconciliation" | "owner_order_ops_read" | "owner_order_ops_mutate" | "owner_order_bulk_confirm" | "owner_remove_or_replace_media" | "owner_delete_product" | "owner_product_cleanup" | "owner_product_studio" | "owner_product_mutation" | "owner_workspace" | "owner_catalog_action" | "owner_order_transition" | "owner_media_attach" | "owner_media_detach" | "owner_cloudinary_attach" | "get_catalog_media_delivery";
 type Failure = "denied" | "invalid" | "unavailable";
 
 export function ownerConnection(token: string | undefined) {
@@ -36,6 +36,7 @@ export async function ownerRpc(token: string | undefined, rpc: RpcName, payload:
   }
 }
 export async function getWorkspace(token: string | undefined, params: WorkspaceQuery) {
+  if(params.section==="analytics"&&params.report){const r=await ownerRpc(token,"owner_analytics_report",{p_start:params.report.start,p_end:params.report.end,p_grain:params.report.grain});if(r.kind!=="loaded")return r;if(!r.data||typeof r.data!=="object"||Array.isArray(r.data))return {kind:"unavailable"} as const;return {kind:"loaded",data:{analytics:r.data as Record<string,unknown>}} as const;}
   const result = params.section==="discounts" ? await ownerRpc(token,"owner_promotion_directory",{p_query:params.query,p_filter:params.filter,p_sort:params.sort,p_offset:params.offset}) : params.section==="customers" ? await ownerRpc(token,"owner_customer_directory",{p_query:params.query,p_filter:params.filter,p_sort:params.sort,p_offset:params.offset}) : params.section==="inventory" ? await ownerRpc(token,"owner_inventory_read",{p_query:params.query,p_filter:params.filter,p_sort:params.sort,p_offset:params.offset}) : await ownerRpc(token, "owner_workspace", {
     p_section: params.section, p_days: params.days, p_offset: params.offset,
     p_query: params.query, p_filter: params.filter, p_sort: params.sort,
@@ -44,6 +45,7 @@ export async function getWorkspace(token: string | undefined, params: WorkspaceQ
   if (!result.data || typeof result.data !== "object" || Array.isArray(result.data)) return {kind:"unavailable"} as const;
   const data=result.data as Workspace;
   if(params.section==="discounts"){data.promotion_products=Array.isArray(data.products)?data.products:[];delete data.products;}
+  if(params.section==="overview"&&params.report){const r=await ownerRpc(token,"owner_analytics_report",{p_start:params.report.start,p_end:params.report.end,p_grain:"day"});if(r.kind==="loaded"&&r.data&&typeof r.data==="object"&&!Array.isArray(r.data))data.analytics=r.data as Record<string,unknown>;}
   if(params.section==="orders"){
     const report=await ownerRpc(token,"owner_order_reconciliation",{p_days:params.days});
     if(report.kind==="loaded"&&report.data&&typeof report.data==="object"&&!Array.isArray(report.data)) data.reconciliation=report.data as Record<string,unknown>;
