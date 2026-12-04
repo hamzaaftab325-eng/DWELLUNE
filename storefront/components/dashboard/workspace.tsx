@@ -8,7 +8,7 @@ import { DashboardShell } from "./shell";
 import { Overview } from "./overview";
 
 const labels:Record<Section,string>={overview:"Overview",products:"Products",inventory:"Inventory",orders:"Orders",customers:"Customers",delivery:"Delivery",settings:"Settings"};
-const descriptions:Record<Section,string>={overview:"Your sales, catalog and daily store operations.",products:"Curate and manage the product collection.",inventory:"Manage confirmed stock and pricing.",orders:"From order placement to fulfillment.",customers:"Build a clear picture of actual customer activity.",delivery:"Manage service areas and delivery fees.",settings:"Control your private operational preferences."};
+const descriptions:Record<Section,string>={overview:"Your sales, catalog and daily store operations.",products:"Curate and manage the product collection.",inventory:"Track available stock, commitments, replenishment and verified costs.",orders:"From order placement to fulfillment.",customers:"Build a clear picture of actual customer activity.",delivery:"Manage service areas and delivery fees.",settings:"Control your private operational preferences."};
 
 function href(params:WorkspaceQuery,overrides:Partial<WorkspaceQuery>={}) {
   const query={...params,...overrides};
@@ -26,7 +26,7 @@ function SearchControls({params}:{params:WorkspaceQuery}) {
     <input type="hidden" name="section" value={params.section}/>
     {params.section==="orders"&&<input type="hidden" name="days" value={params.days}/>}
     <label className="ow-field"><span>Search records</span><input type="search" name="q" defaultValue={params.query} maxLength={100} placeholder="Search this section"/></label>
-    {filters[params.section].length>1&&<label className="ow-field"><span>Status</span><select name="filter" defaultValue={params.filter}>{filters[params.section].map(value=><option key={value} value={value}>{value==="all"?"All statuses":value}</option>)}</select></label>}
+    {filters[params.section].length>1&&<label className="ow-field"><span>Status</span><select name="filter" defaultValue={params.filter}>{filters[params.section].map(value=><option key={value} value={value}>{value==="all"?"All statuses":value.replaceAll("_"," ")}</option>)}</select></label>}
     <label className="ow-field"><span>Sort</span><select name="sort" defaultValue={params.sort}><option value="default">Default</option><option value="asc">Ascending</option><option value="desc">Descending</option></select></label>
     <button className="ow-primary" type="submit">Apply</button><Link href={"/owner?section="+params.section}>Clear</Link>
   </form>;
@@ -38,7 +38,7 @@ export function OwnerWorkspace({data,params,result,productView,orderView,documen
   return <DashboardShell section={section}><header className="ow-heading"><div><p className="ow-eyebrow">{section==="overview"?"Commerce / Analytics":"Commerce workspace"}</p><h1>{labels[section]}</h1><p>{descriptions[section]}</p></div></header>
       {result&&Object.hasOwn(messages,result)&&<p role="status" className="ow-notice" data-success={result==="saved"||result==="deleted"}>{messages[result]}</p>}
       {orderView===undefined&&<SearchControls params={params}/>}
-      {section==="overview"?<Overview data={data} params={params}/>:section==="inventory"?<Inventory data={data}/>:section==="orders"?(orderView===undefined?<Orders data={data} params={params}/>:<OrderDetail data={data} documentMode={documentMode}/>):section==="customers"?<Customers data={data}/>:section==="delivery"?<Delivery data={data}/>:<Settings data={data}/>}
+      {section==="overview"?<Overview data={data} params={params}/>:section==="inventory"?<Inventory data={data} params={params}/>:section==="orders"?(orderView===undefined?<Orders data={data} params={params}/>:<OrderDetail data={data} documentMode={documentMode}/>):section==="customers"?<Customers data={data}/>:section==="delivery"?<Delivery data={data}/>:<Settings data={data}/>}
       {typeof data.total==="number"&&<nav className="ow-pagination" aria-label="Pagination"><span>{data.total} records{data.total>0?` · ${offset+1}–${Math.min(offset+50,data.total)}`:""}</span>{offset>0&&<Link href={href(params,{offset:Math.max(0,offset-50)})}>Previous</Link>}{offset+50<data.total&&<Link href={href(params,{offset:offset+50})}>Next</Link>}</nav>}
     </DashboardShell>;
 }

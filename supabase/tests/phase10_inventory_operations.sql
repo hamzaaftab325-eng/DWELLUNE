@@ -1,0 +1,75 @@
+-- Disposable database only; all fixtures roll back.
+begin;
+create function pg_temp.assert_true(condition boolean,label text) returns void language plpgsql as $$
+begin if condition is distinct from true then raise exception 'Phase 10 assertion failed: %',label;end if;end;$$;
+create function pg_temp.assert_throws(statement text,expected text,label text) returns void language plpgsql as $$
+begin execute statement;raise exception 'Expected failure: %',label;
+exception when others then if sqlstate<>expected then raise exception 'Phase 10 % raised % not %',label,sqlstate,expected;end if;end;$$;
+insert into auth.users(id,email) values('a1000000-0000-4000-8000-000000000001','phase10-owner@example.invalid'),('a1000000-0000-4000-8000-000000000002','phase10-customer@example.invalid');
+insert into dwellune_private.owner_accounts(user_id) values('a1000000-0000-4000-8000-000000000001');
+set local role anon;
+select pg_temp.assert_throws('select public.owner_inventory_read()','42501','anonymous stock');
+select pg_temp.assert_throws('select public.owner_inventory_apply(null,null,true)','42501','anonymous adjust');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claims','{"role":"authenticated","is_anonymous":false}',true);
+select pg_temp.assert_throws('select public.owner_inventory_read()','42501','nonowner read');
+select pg_temp.assert_throws('select public.owner_inventory_apply(null,null,true)','42501','nonowner adjust');
+select pg_temp.assert_throws('select public.owner_inventory_configure(null,0,null,null,true)','42501','nonowner settings');
+select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000001',true);
+select public.owner_catalog_action('category_create','{"name":"Inventory QA","slug":"phase-ten-qa"}');
+select public.owner_catalog_action('product_create',jsonb_build_object('category_id',(select id from public.catalog_categories where slug='phase-ten-qa'),'name','QA lamp','slug','phase-ten-lamp','description','Test only','seo_title','QA lamp','seo_description','QA description','specifications','{}'::jsonb));
+select public.owner_catalog_action('variant_create',jsonb_build_object('product_id',(select id from public.catalog_products where slug='phase-ten-lamp'),'sku','PHASE10-A','name','QA variant A','price_minor',10000));
+select public.owner_catalog_action('variant_create',jsonb_build_object('product_id',(select id from public.catalog_products where slug='phase-ten-lamp'),'sku','PHASE10-B','name','QA variant B','price_minor',20000));
+select public.owner_catalog_action('inventory_adjust',jsonb_build_object('id',(select id from public.catalog_variants where sku='PHASE10-A'),'delta',5,'movement_id','a1000000-0000-4000-8000-000000000030'));
+select public.owner_catalog_action('inventory_adjust',jsonb_build_object('id',(select id from public.catalog_variants where sku='PHASE10-B'),'delta',8,'movement_id','a1000000-0000-4000-8000-000000000031'));
+select pg_temp.assert_true((public.owner_inventory_read('PHASE10-A')->'rows'->0->>'available')::int=5,'legacy balance visible');
+select pg_temp.assert_true(public.owner_inventory_read('PHASE10-A')->'rows'->0->>'unit_cost_minor' is null,'no invented cost');
+select public.owner_inventory_configure((select id from public.catalog_variants where sku='PHASE10-A'),0,6,4500,true);
+select pg_temp.assert_true((public.owner_inventory_read('PHASE10-A')->'rows'->0->>'threshold')::int=6,'threshold override');
+select pg_temp.assert_true(public.owner_inventory_read('PHASE10-A')->'rows'->0->>'value_minor'='22500','known current cost');
+select pg_temp.assert_throws(format('select public.owner_inventory_configure(%L,0,5,1,true)',(select id from public.catalog_variants where sku='PHASE10-A')),'40001','stale settings');
+select pg_temp.assert_throws($q$select public.owner_inventory_apply('a1000000-0000-4000-8000-000000000050','[{"sku":"PHASE10-A","expected":5,"delta":2,"kind":"receipt","reference":"QA receipt"}]',false)$q$,'22023','verification required');
+select public.owner_inventory_apply('a1000000-0000-4000-8000-000000000050','[{"sku":"PHASE10-A","expected":5,"delta":2,"kind":"receipt","reference":"QA receipt"},{"sku":"PHASE10-B","expected":8,"delta":-3,"kind":"damage","reference":"QA damage"}]',true);
+select pg_temp.assert_true((public.owner_inventory_read('PHASE10-A')->'rows'->0->>'available')::int=7,'receipt');
+select pg_temp.assert_true((public.owner_inventory_read('PHASE10-B')->'rows'->0->>'available')::int=5,'damage');
+select pg_temp.assert_true((public.owner_inventory_read('PHASE10-B')->'rows'->0->>'removed_unsellable')::int=3,'non-sellable lifetime');
+select pg_temp.assert_true((public.owner_inventory_apply('a1000000-0000-4000-8000-000000000050','[{"sku":"PHASE10-A","expected":5,"delta":2,"kind":"receipt","reference":"QA receipt"},{"sku":"PHASE10-B","expected":8,"delta":-3,"kind":"damage","reference":"QA damage"}]',true)->>'replayed')::boolean,'identical replay');
+select pg_temp.assert_throws($q$select public.owner_inventory_apply('a1000000-0000-4000-8000-000000000050','[{"sku":"PHASE10-A","expected":7,"delta":1,"kind":"receipt","reference":"different"}]',true)$q$,'23514','request conflict');
+select pg_temp.assert_throws($q$select public.owner_inventory_apply('a1000000-0000-4000-8000-000000000051','[{"sku":"PHASE10-A","expected":7,"delta":1,"kind":"receipt","reference":"QA"},{"sku":"PHASE10-B","expected":8,"delta":1,"kind":"receipt","reference":"QA stale"}]',true)$q$,'40001','stale batch');
+select pg_temp.assert_true((public.owner_inventory_read('PHASE10-A')->'rows'->0->>'available')::int=7,'batch rolls back earlier update');
+select pg_temp.assert_throws($q$select public.owner_inventory_apply('a1000000-0000-4000-8000-000000000052','[{"sku":"PHASE10-A","expected":7,"delta":-8,"kind":"damage","reference":"QA"}]',true)$q$,'23514','negative balance');
+select pg_temp.assert_throws($q$select public.owner_inventory_apply('a1000000-0000-4000-8000-000000000053','[{"sku":"PHASE10-A","expected":7,"delta":1,"kind":"damage","reference":"QA"}]',true)$q$,'23514','damage cannot increase stock');
+select pg_temp.assert_throws($q$select public.owner_inventory_apply('a1000000-0000-4000-8000-000000000054','[{"sku":"PHASE10-A","expected":7,"delta":1,"kind":"receipt","reference":"QA"},{"sku":"PHASE10-A","expected":7,"delta":1,"kind":"receipt","reference":"QA"}]',true)$q$,'22023','duplicate SKU');
+select pg_temp.assert_throws($q$select public.owner_inventory_apply('a1000000-0000-4000-8000-000000000055','[{"sku":"UNKNOWN","expected":0,"delta":1,"kind":"receipt","reference":"QA"}]',true)$q$,'22023','unknown SKU');
+select pg_temp.assert_true((public.owner_inventory_read('PHASE10','all','asc',0,true)->>'total')::int=2,'filtered export');
+select pg_temp.assert_true((public.owner_inventory_read('PHASE10','missing_cost','asc',0,false)->>'total')::int=1,'missing cost filter');
+select pg_temp.assert_true((public.owner_inventory_read('PHASE10','low','asc',0,false)->>'total')::int=1,'low filter');
+reset role;
+-- Fixture mimics the checkout's already-deducted balance and order snapshot.
+insert into public.orders(id,request_id,request_signature,recipient_name,phone,address_line,city_slug,city_name,currency,subtotal_minor,delivery_minor,total_minor,order_status,payment_status)
+values ('a1000000-0000-4000-8000-000000000040','a1000000-0000-4000-8000-000000000041',decode(repeat('ab',32),'hex'),'QA recipient','+923001234567','QA street address','qa-city','QA city','PKR',20000,1000,21000,'placed','unpaid');
+insert into public.order_items(order_id,variant_id,sku,product_slug,product_name,variant_name,quantity,unit_price_minor,line_total_minor)
+select 'a1000000-0000-4000-8000-000000000040',id,sku,'phase-ten-lamp','QA lamp','QA variant A',2,10000,20000 from public.catalog_variants where sku='PHASE10-A';
+update public.inventory_balances set quantity=quantity-2 where variant_id=(select id from public.catalog_variants where sku='PHASE10-A');
+insert into public.inventory_movements(id,variant_id,delta,quantity_after,order_id) select gen_random_uuid(),id,-2,5,'a1000000-0000-4000-8000-000000000040' from public.catalog_variants where sku='PHASE10-A';
+set local role authenticated;
+select pg_temp.assert_true((public.owner_inventory_read('PHASE10-A')->'rows'->0->>'available')::int=5,'no double deduction');
+select pg_temp.assert_true((public.owner_inventory_read('PHASE10-A')->'rows'->0->>'reserved')::int=2,'placed reservation');
+select pg_temp.assert_true(public.owner_inventory_read('PHASE10-A')->'rows'->0->>'value_minor'='31500','reserved included in on-site valuation');
+select public.owner_order_ops_mutate('a1000000-0000-4000-8000-000000000040','confirm','{"verified":true}');
+select public.owner_order_ops_mutate('a1000000-0000-4000-8000-000000000040','pack','{"verified":true}');
+select public.owner_order_ops_mutate('a1000000-0000-4000-8000-000000000040','ship','{"verified":true,"courier":"QA","tracking":"QA-10"}');
+select pg_temp.assert_true((public.owner_inventory_read('PHASE10-A')->'rows'->0->>'reserved')::int=0,'shipped removes reservation');
+select pg_temp.assert_true((public.owner_inventory_read('PHASE10-A')->'rows'->0->>'in_transit')::int=2,'courier transit');
+select pg_temp.assert_true(public.owner_inventory_read('PHASE10-A')->'rows'->0->>'value_minor'='22500','transit excluded from on-site valuation');
+select public.owner_order_ops_mutate('a1000000-0000-4000-8000-000000000040','deliver','{"verified":true}');
+select pg_temp.assert_true((public.owner_inventory_read('PHASE10-A')->'rows'->0->>'in_transit')::int=0,'delivery ends transit');
+select public.owner_order_ops_mutate('a1000000-0000-4000-8000-000000000040','line_return',jsonb_build_object('verified',true,'request_id','a1000000-0000-4000-8000-000000000060','variant_id',(select id from public.catalog_variants where sku='PHASE10-A'),'quantity',2,'restock_quantity',1,'reason','QA receipt'));
+select pg_temp.assert_true((public.owner_inventory_read('PHASE10-A')->'rows'->0->>'available')::int=6,'sellable return');
+select pg_temp.assert_true((public.owner_inventory_read('PHASE10-A')->'rows'->0->>'removed_unsellable')::int=1,'non-sellable return');
+select pg_temp.assert_true((public.owner_workspace('overview',30)->>'low_stock')::int>=1,'overview threshold integration');
+select pg_temp.assert_throws('select * from dwellune_private.inventory_batches','42501','private ledger inaccessible');
+reset role;
+rollback;

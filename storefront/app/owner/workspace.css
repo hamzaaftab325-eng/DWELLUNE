@@ -104,3 +104,23 @@
   .ow-print-document .ow-table{overflow:visible}
   .ow-print-document tr{break-inside:avoid}
 }
+
+/* Phase 10: shared inventory workspace; no authored inline styles. */
+.inv-metrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:var(--space-3);margin:var(--space-3) 0}
+.inv-metrics>div {min-width:0;border:1px solid var(--line);background:var(--cream);border-radius:var(--radius);padding:var(--space-3)}
+.inv-metrics dt,.inv-metrics small,.inv-identity small,.inv-summary-count small {display:block;color:var(--muted);font-size:.8rem}
+.inv-metrics dd {margin:var(--space-2) 0;font-size:1.45rem;font-weight:650;overflow-wrap:anywhere}
+.inv-toolbar {display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2);margin:var(--space-3) 0}
+.inv-variant>summary {gap:var(--space-3);align-items:center;flex-wrap:wrap}
+.inv-identity {flex:1 1 12rem;min-width:0;overflow-wrap:anywhere}
+.inv-summary-count {min-width:5rem;text-align:start}
+.inv-summary-count strong {display:block;font-size:1.15rem}
+.inv-form {border-top:1px solid var(--line);padding-top:var(--space-3)}
+.inv-form h3 {margin:0;font-size:1rem}
+.inv-confirm {display:flex;align-items:center;gap:var(--space-2);padding-block:var(--space-2);min-height:var(--control-size)}
+.inv-confirm input {width:1.2rem;height:1.2rem;flex:none;accent-color:var(--gold)}
+.inv-bulk textarea {font-family:monospace;min-height:8rem}
+.inv-bulk button:disabled {opacity:.6;cursor:not-allowed}
+@media(max-width:480px){.inv-variant>summary {align-items:flex-start}.inv-summary-count {min-width:4rem}}
+
+.inv-metrics dd small {margin-top:var(--space-2);font-weight:400}
