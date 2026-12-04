@@ -24,7 +24,7 @@ export function DashboardShell({section,children,motionKey}:{section:Section;chi
    return()=>window.removeEventListener("keydown",key);
  },[]);
  const current=navigationItems.find(item=>item.section===section);
- return <div className="dw-admin ow-shell">
+ return <div className="dw-admin ow-shell" data-workspace={section}>
    <aside className="dw-sidebar" aria-label="Workspace navigation">
      <Link prefetch={section==="analytics"?false:undefined} href="/owner" className="dw-brand"><span className="dw-brand-mark" aria-hidden="true">D</span><span><strong>Dwellune</strong><small>Commerce studio</small></span></Link>
      <div className="dw-store"><span className="dw-store-mark"><DashboardIcon name="products"/></span><div><strong>Pakistan store</strong><small>PKR · Owner workspace</small></div></div>
