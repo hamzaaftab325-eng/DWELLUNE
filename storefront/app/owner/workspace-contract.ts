@@ -26,7 +26,7 @@ export const filters: Record<Section, readonly string[]> = {
   products: ["all", "draft", "published", "archived"],
   inventory: ["all", "low", "out", "reserved", "inactive", "unconfigured", "missing_cost"],
   orders: ["all", "placed", "confirmed", "shipped", "delivered", "cancelled", "returned", "paid", "unpaid"],
-  customers: ["all"],
+  customers: ["all", "open", "completed"],
   delivery: ["all", "active", "inactive"],
   settings: ["all"],
 };

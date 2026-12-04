@@ -16,9 +16,9 @@ export function SearchControls({params}:{params:WorkspaceQuery}) {
   return <form className="ow-search ar-toolbar" action="/owner" method="get">
     <input type="hidden" name="section" value={params.section}/>{params.tab&&<input type="hidden" name="tab" value={params.tab}/>}
     {params.section==="orders"&&<input type="hidden" name="days" value={params.days}/>}
-    <label className="ow-field"><span>Search records</span><input type="search" name="q" defaultValue={params.query} maxLength={100} placeholder={params.section==="orders"?"Order, customer or phone":params.section==="inventory"?"Product, variant or SKU":"Search this section"}/></label>
+    <label className="ow-field"><span>Search records</span><input type="search" name="q" defaultValue={params.query} maxLength={100} placeholder={params.section==="orders"?"Order, customer or phone":params.section==="inventory"?"Product, variant or SKU":params.section==="customers"?"Name, email or phone":"Search this section"}/></label>
     {filters[params.section].length>1&&<label className="ow-field"><span>Status</span><select name="filter" defaultValue={params.filter}>{filters[params.section].map(value=><option key={value} value={value}>{value==="all"?"All statuses":value.replaceAll("_"," ")}</option>)}</select></label>}
-    <label className="ow-field"><span>Sort</span><select name="sort" defaultValue={params.sort}><option value="default">Default</option><option value="asc">Ascending</option><option value="desc">Descending</option></select></label>
+    <label className="ow-field"><span>Sort</span><select name="sort" defaultValue={params.sort}><option value="default">{params.section==="customers"?"Latest order":"Default"}</option><option value="asc">{params.section==="customers"?"Oldest order":"Ascending"}</option><option value="desc">{params.section==="customers"?"Newest order":"Descending"}</option></select></label>
     <button className="ow-primary" type="submit">Apply</button><Link href={workspaceHref(params,{query:"",filter:"all",sort:"default",offset:0})}>Clear</Link>
   </form>;
 }

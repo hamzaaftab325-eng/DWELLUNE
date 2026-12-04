@@ -3,7 +3,7 @@ import { getSupabaseOrigin } from "@/lib/supabase-origin";
 import type { Workspace, WorkspaceQuery } from "./workspace-contract";
 
 const jwtShape = /^[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+$/;
-type RpcName = "owner_inventory_read" | "owner_inventory_apply" | "owner_inventory_configure" | "owner_order_export" | "owner_order_reconciliation" | "owner_order_ops_read" | "owner_order_ops_mutate" | "owner_order_bulk_confirm" | "owner_remove_or_replace_media" | "owner_delete_product" | "owner_product_cleanup" | "owner_product_studio" | "owner_product_mutation" | "owner_workspace" | "owner_catalog_action" | "owner_order_transition" | "owner_media_attach" | "owner_media_detach" | "owner_cloudinary_attach" | "get_catalog_media_delivery";
+type RpcName = "owner_customer_directory" | "owner_customer_contact_save" | "owner_inventory_read" | "owner_inventory_apply" | "owner_inventory_configure" | "owner_order_export" | "owner_order_reconciliation" | "owner_order_ops_read" | "owner_order_ops_mutate" | "owner_order_bulk_confirm" | "owner_remove_or_replace_media" | "owner_delete_product" | "owner_product_cleanup" | "owner_product_studio" | "owner_product_mutation" | "owner_workspace" | "owner_catalog_action" | "owner_order_transition" | "owner_media_attach" | "owner_media_detach" | "owner_cloudinary_attach" | "get_catalog_media_delivery";
 type Failure = "denied" | "invalid" | "unavailable";
 
 export function ownerConnection(token: string | undefined) {
@@ -36,7 +36,7 @@ export async function ownerRpc(token: string | undefined, rpc: RpcName, payload:
   }
 }
 export async function getWorkspace(token: string | undefined, params: WorkspaceQuery) {
-  const result = params.section==="inventory" ? await ownerRpc(token,"owner_inventory_read",{p_query:params.query,p_filter:params.filter,p_sort:params.sort,p_offset:params.offset}) : await ownerRpc(token, "owner_workspace", {
+  const result = params.section==="customers" ? await ownerRpc(token,"owner_customer_directory",{p_query:params.query,p_filter:params.filter,p_sort:params.sort,p_offset:params.offset}) : params.section==="inventory" ? await ownerRpc(token,"owner_inventory_read",{p_query:params.query,p_filter:params.filter,p_sort:params.sort,p_offset:params.offset}) : await ownerRpc(token, "owner_workspace", {
     p_section: params.section, p_days: params.days, p_offset: params.offset,
     p_query: params.query, p_filter: params.filter, p_sort: params.sort,
   });

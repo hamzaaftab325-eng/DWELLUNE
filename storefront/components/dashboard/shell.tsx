@@ -5,8 +5,11 @@ import Link from "next/link";
 import type {Section} from "@/app/owner/workspace-contract";
 import {navigation,navigationItems,sectionHref} from "./navigation";
 import {DashboardIcon} from "./icon";
+import {useAdminMotion} from "./admin-motion";
 
-export function DashboardShell({section,children}:{section:Section;children:ReactNode}) {
+export function DashboardShell({section,children,motionKey}:{section:Section;children:ReactNode;motionKey?:string}) {
+ const content=useRef<HTMLDivElement>(null);
+ useAdminMotion(content,motionKey);
  const search=useRef<HTMLDialogElement>(null);
  const menu=useRef<HTMLDialogElement>(null);
  const searchInput=useRef<HTMLInputElement>(null);
@@ -33,7 +36,7 @@ export function DashboardShell({section,children}:{section:Section;children:Reac
        <div className="dw-top-left"><button className="dw-icon-button dw-menu-button" type="button" aria-label="Open workspace navigation" onClick={()=>menu.current?.showModal()}><DashboardIcon name="menu"/></button><Link prefetch={false} className="dw-mobile-brand" href="/owner">Dwellune</Link><span className="dw-breadcrumb"><span className="dw-breadcrumb-icon"><DashboardIcon name={section}/></span> Workspace <span aria-hidden="true">/</span> <strong>{current?.label}</strong></span></div>
        <div className="dw-top-actions"><button className="dw-command" type="button" onClick={openSearch} aria-keyshortcuts="Control+k Meta+k"><DashboardIcon name="search"/><span>Search workspace</span></button><form action="/owner/session" method="post"><input type="hidden" name="action" value="sign-out"/><button className="dw-icon-button dw-signout" type="submit" aria-label="Sign out"><DashboardIcon name="logout"/><span>Sign out</span></button></form></div>
      </header>
-     <div className="ow-content">{children}</div>
+     <div ref={content} className="ow-content" data-admin-motion={motionKey!==undefined?"true":undefined}>{children}</div>
      <footer className="dw-footer"><span>Dwellune commerce studio</span><span>Reporting time · Asia/Karachi</span></footer>
    </div>
    <dialog ref={search} className="dw-dialog" aria-labelledby="dw-search-title" onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();search.current?.close();}}} onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close();}}>

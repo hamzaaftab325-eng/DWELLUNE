@@ -1,18 +1,6 @@
 import { formatPkr } from "@/lib/price";
-import { asText as str, asNumber as num, rows, type Workspace } from "@/app/owner/workspace-contract";
+import { asText as str, asNumber as num, type Workspace } from "@/app/owner/workspace-contract";
 import { Panel, Field, TextArea, Hidden, Form, Active, Status, Empty } from "./primitives";
-const pakistanDate = new Intl.DateTimeFormat("en-PK",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Karachi"});
-function date(value:unknown){const parsed=new Date(str(value));return Number.isNaN(parsed.getTime())?"—":pakistanDate.format(parsed);}
-export function Customers({data}:{data:Workspace}) {
-  return <Panel title="Customer CRM" description={`Guest COD contacts are grouped by normalized phone number. Registered accounts: ${num(data.registered_total)}.`}>
-    {(data.rows??[]).map(customer=><details className="ow-record" key={str(customer.phone)}><summary>{str(customer.name)} · {str(customer.phone)}<Status value={num(customer.orders)+" orders"}/></summary>
-      <p>Paid total: {formatPkr(num(customer.paid))} · Latest order: {date(customer.last_order)}</p>
-      <p>Latest delivery address: {str(customer.address_line)}, {str(customer.city_name)} {str(customer.postal_code)}</p>
-      <Form action="customer_note" section="customers" submit="Save private note" secondary><Hidden name="phone" value={str(customer.phone)}/><TextArea name="note" label="Owner-only customer note" value={str(customer.note)} maxLength={2000}/></Form>
-      <div className="ow-table" tabIndex={0} role="region" aria-label="Operations data table"><table><caption>Recent order history (latest 20)</caption><thead><tr><th scope="col">Reference</th><th scope="col">Date</th><th scope="col">Status</th><th scope="col">Total</th></tr></thead><tbody>{rows(customer.history).map(order=><tr key={str(order.order_reference)}><td>{str(order.order_reference)}</td><td>{date(order.created_at)}</td><td><Status value={str(order.order_status)}/></td><td>{formatPkr(num(order.total_minor))}</td></tr>)}</tbody></table></div>
-    </details>)}{!data.rows?.length&&<Empty message="No matching ordering customers."/>}
-  </Panel>;
-}
 export function Delivery({data}:{data:Workspace}) {
   return <>
     <Panel title="New delivery city" description="Set rates only after confirming the courier and delivery coverage. New cities are inactive by default.">

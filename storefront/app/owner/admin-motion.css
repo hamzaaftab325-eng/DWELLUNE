@@ -1,0 +1,31 @@
+/* Dwellune admin motion: short, finite, non-blocking. No layout animation. */
+@media(prefers-reduced-motion:no-preference){
+ @keyframes dw-admin-dialog-enter{from{opacity:.72;transform:translateY(9px) scale(.99)}to{opacity:1;transform:none}}
+ @keyframes dw-admin-drawer-enter{from{opacity:.8;transform:translateX(24px)}to{opacity:1;transform:none}}
+ @keyframes dw-admin-backdrop-enter{from{opacity:0}to{opacity:1}}
+ @keyframes dw-admin-content-enter{from{opacity:.78;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes dw-admin-status-enter{from{opacity:.65;transform:translateY(3px)}to{opacity:1;transform:none}}
+ .dw-admin :is(.ar-dialog,.dw-dialog,.ps-preview-dialog)[open]{animation:dw-admin-dialog-enter 220ms cubic-bezier(.2,.7,.2,1) both}
+ .dw-admin .ar-drawer[open]{animation-name:dw-admin-drawer-enter;animation-duration:260ms}
+ .dw-admin :is(.ar-dialog,.dw-dialog,.ps-preview-dialog)[open]::backdrop{animation:dw-admin-backdrop-enter 180ms ease-out both}
+ .dw-admin [data-admin-motion=true] :is([role=tabpanel]:not([hidden]),.ar-reconcile,.ar-ledger){animation:dw-admin-content-enter 190ms ease-out both}
+ .dw-admin [data-admin-motion=true] .ar-disclosure[open]>:not(summary){animation:dw-admin-content-enter 180ms ease-out both}
+ .dw-admin [data-admin-motion=true] :is(.ow-notice,.ps-notice){animation:dw-admin-status-enter 180ms ease-out both}
+ .dw-admin :is(.ow-primary,.ow-secondary,.dw-command,.dw-icon-button,.ar-close,.ps-text-link,.ar-nav a,.ps-tabs a,.ps-editor-tabs button,.ow-field input,.ow-field select,.ow-field textarea,.ar-disclosure summary){transition:background-color 150ms ease,color 150ms ease,border-color 150ms ease,box-shadow 150ms ease}
+ .dw-admin :is(.ow-primary,.ow-secondary,.ar-close,.dw-icon-button):not(:disabled):active{transform:translateY(1px)}
+ .dw-admin :is(.ar-table,.ps-table) tbody tr{transition:background-color 140ms ease}
+ .dw-admin :is(.ar-steps li,.ar-metrics>div,.ps-tabs a,.ar-nav a){transition:border-color 180ms ease,background-color 180ms ease,color 180ms ease}
+ .dw-admin :is(.dw-nav-group>a,.dw-sidebar-bottom>a,.ps-text-link) .dw-icon{transition:transform 160ms cubic-bezier(.2,.7,.2,1)}
+ @media(hover:hover) and (pointer:fine){
+  .dw-admin :is(.dw-nav-group>a,.dw-sidebar-bottom>a,.ps-text-link):hover .dw-icon{transform:translateX(2px)}
+  .dw-admin :is(.ow-primary,.ow-secondary):not(:disabled):hover{box-shadow:0 2px 6px rgb(117 86 34 / 12%)}
+ }
+ @media(max-width:640px){.dw-admin .ar-drawer[open]{animation-name:dw-admin-dialog-enter}}
+}
+@media(prefers-reduced-motion:reduce){
+ .dw-admin :is(.ar-dialog,.dw-dialog,.ps-preview-dialog,.ar-disclosure>*,[role=tabpanel],.ar-reconcile,.ar-ledger,.ow-notice,.ps-notice){animation:none!important}
+ .dw-admin :is(.ow-primary,.ow-secondary,.dw-command,.dw-icon-button,.ar-close,.ps-text-link,.ar-nav a,.ps-tabs a,.ps-editor-tabs button,.dw-nav-group>a,.ow-field input,.ow-field select,.ow-field textarea,.ar-table tbody tr,.ps-table tbody tr){transition:none!important}
+}
+@media print{
+ .dw-admin *,.dw-admin *::before,.dw-admin *::after{animation:none!important;transition:none!important}
+}

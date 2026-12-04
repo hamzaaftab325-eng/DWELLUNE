@@ -108,3 +108,13 @@ a.ar-identity:hover strong{color:var(--gold-hover);text-decoration:underline}
 
 .ar-mobile-select-all{display:none}
 @media(max-width:640px){.ar-mobile-select-all{display:flex;padding:var(--space-2) var(--space-3);margin:0}.ar-product-table thead input{display:none}}
+
+/* Compact customer workspace. */
+.crm-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+.crm-detail{border-top:1px solid var(--line);padding-top:var(--space-3);margin-top:var(--space-4)}
+.crm-detail h3{font-size:1rem;margin:0 0 var(--space-2)}
+.crm-date,.crm-history small{display:block;font-size:.75rem;color:var(--muted);margin-top:.3rem}
+.crm-history{list-style:none;margin:0;padding:0}
+.crm-history li{display:flex;justify-content:space-between;gap:var(--space-2);padding:var(--space-3) 0;border-bottom:1px solid var(--line);align-items:flex-start;flex-wrap:wrap}
+.crm-history a{font-weight:650;color:var(--gold-hover)}
+@media(max-width:800px){.crm-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -13,6 +13,7 @@ import "./workspace.css";
 import "./dashboard.css";
 import "./product-studio.css";
 import "./admin-registers.css";
+import "./admin-motion.css";
 
 export const dynamic = "force-dynamic";
 
