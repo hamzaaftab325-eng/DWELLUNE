@@ -1,4 +1,4 @@
-export const sections = ["overview", "products", "inventory", "orders", "customers", "delivery", "settings"] as const;
+export const sections = ["overview", "products", "inventory", "orders", "customers", "discounts", "delivery", "settings"] as const;
 export type Section = typeof sections[number];
 export type Row = Record<string, unknown>;
 export type Workspace = {
@@ -8,6 +8,8 @@ export type Workspace = {
   counts?: Record<string,number>;
   total?: number;
   categories?: Row[];
+  promotion_products?: Row[];
+  start_default?:string;
   movements?: Row[];
   daily?: { day: string; orders: number; paid: number }[];
   orders?: number;
@@ -27,6 +29,7 @@ export const filters: Record<Section, readonly string[]> = {
   inventory: ["all", "low", "out", "reserved", "inactive", "unconfigured", "missing_cost"],
   orders: ["all", "placed", "confirmed", "shipped", "delivered", "cancelled", "returned", "paid", "unpaid"],
   customers: ["all", "open", "completed"],
+  discounts: ["all", "active", "scheduled", "expired", "disabled", "exhausted"],
   delivery: ["all", "active", "inactive"],
   settings: ["all"],
 };

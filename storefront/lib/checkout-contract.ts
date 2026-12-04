@@ -14,12 +14,17 @@ export type CheckoutQuoteItem = CheckoutCartItem & {
   variantName: string;
   unitPriceMinor: number;
   lineTotalMinor: number;
+  discountMinor: number;
 };
 
 export type CheckoutQuote = {
   currency: "PKR";
   items: CheckoutQuoteItem[];
   subtotalMinor: number;
+  merchandiseDiscountMinor: number;
+  shippingDiscountMinor: number;
+  promotionLabel: string | null;
+  quoteToken: string;
   deliveryMinor: number | null;
   totalMinor: number | null;
 };
@@ -35,6 +40,6 @@ export type CheckoutOrder = {
 export type CheckoutError = {
   code: "VALIDATION" | "ITEM_UNAVAILABLE" | "OUT_OF_STOCK" | "DELIVERY_UNAVAILABLE"
     | "TOTAL_CHANGED" | "REQUEST_CONFLICT" | "CHECKOUT_DISABLED" | "SERVICE_UNAVAILABLE"
-    | "METHOD_ORIGIN";
+    | "METHOD_ORIGIN" | "PROMOTION_UNAVAILABLE";
   message: string;
 };

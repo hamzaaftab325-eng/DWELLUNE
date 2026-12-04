@@ -23,11 +23,11 @@ export async function getOrderDetail(token:string|undefined,id:string):Promise<R
   const connection=ownerConnection(token);
   if(!connection)return {kind:"unavailable"};
   try {
-    const order=await readRows(connection,"orders","id,order_reference,recipient_name,phone,address_line,city_name,postal_code,currency,subtotal_minor,delivery_minor,total_minor,payment_method,payment_status,order_status,created_at","id",id);
+    const order=await readRows(connection,"orders","id,order_reference,recipient_name,phone,address_line,city_name,postal_code,currency,subtotal_minor,delivery_minor,total_minor,merchandise_discount_minor,shipping_discount_minor,promotion_label,payment_method,payment_status,order_status,created_at","id",id);
     if(order.length!==1)return {kind:"loaded",data:{rows:[]}};
-    const items=await readRows(connection,"order_items","variant_id,sku,product_name,variant_name,quantity,unit_price_minor,line_total_minor","order_id",id);
+    const items=await readRows(connection,"order_items","variant_id,sku,product_name,variant_name,quantity,unit_price_minor,line_total_minor,discount_minor","order_id",id);
     const operations=await ownerRpc(token,"owner_order_ops_read",{p_id:id});
     if(operations.kind!=="loaded"||!operations.data||typeof operations.data!=="object"||Array.isArray(operations.data))return {kind:"unavailable"};
-    return {kind:"loaded",data:{rows:[{...order[0],...operations.data,items:items.map(item=>({variant_id:item.variant_id,sku:item.sku,name:item.product_name,variant:item.variant_name,quantity:item.quantity,unit_price_minor:item.unit_price_minor,total:item.line_total_minor}))}]}};
+    return {kind:"loaded",data:{rows:[{...order[0],...operations.data,items:items.map(item=>({variant_id:item.variant_id,sku:item.sku,name:item.product_name,variant:item.variant_name,quantity:item.quantity,unit_price_minor:item.unit_price_minor,total:item.line_total_minor,discount_minor:item.discount_minor}))}]}};
   } catch {return {kind:"unavailable"};}
 }

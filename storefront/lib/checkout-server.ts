@@ -71,6 +71,7 @@ const errors = {
   REQUEST_CONFLICT: { status: 409, message: "This order attempt has changed. Review it before starting a new one." },
   CHECKOUT_DISABLED: { status: 503, message: "Ordering isn’t open yet." },
   SERVICE_UNAVAILABLE: { status: 503, message: "Checkout is temporarily unavailable. Please try again." },
+  PROMOTION_UNAVAILABLE: { status: 422, message: "This discount is unavailable for your cart or delivery details. Remove it or try another code." },
   METHOD_ORIGIN: { status: 403, message: "Open checkout on Dwellune and try again." },
 } satisfies Record<CheckoutError["code"], { status: number; message: string }>;
 
@@ -117,6 +118,7 @@ const providerErrors: Readonly<Record<string, CheckoutError["code"]>> = {
   DW003: "DELIVERY_UNAVAILABLE",
   DW004: "TOTAL_CHANGED",
   DW005: "REQUEST_CONFLICT",
+  DW006: "PROMOTION_UNAVAILABLE",
 };
 
 async function supabaseRequest(path: string, key: string, payload?: object) {
@@ -149,28 +151,45 @@ function secretKey() {
   return /^sb_secret_[a-zA-Z0-9_-]+$/.test(key) ? key : "";
 }
 
+function promotionCode(value:unknown):string|null {
+  if(value===undefined||value===null||value==="")return "";
+  if(typeof value!=="string")return null;
+  const code=value.trim().toUpperCase();
+  return /^[A-Z0-9][A-Z0-9_-]{2,31}$/.test(code)?code:null;
+}
+function quotePhone(value:unknown):string|null {
+  return typeof value==="string"&&/^\+92[1-9]\d{9}$/.test(value)?value:null;
+}
+
 function parseQuote(body: unknown, requestedItems: CheckoutCartItem[], withCity: boolean): CheckoutQuote | null {
   const data = record(body);
   if (!data || data.currency !== "PKR" || !amount(data.subtotal_minor)
-    || !Array.isArray(data.items) || data.items.length !== requestedItems.length) return null;
+    || !Array.isArray(data.items) || data.items.length !== requestedItems.length
+    || !amount(data.merchandise_discount_minor)||data.merchandise_discount_minor>=data.subtotal_minor
+    || !amount(data.shipping_discount_minor)
+    || (data.promotion_label!==null&&(typeof data.promotion_label!=="string"||!data.promotion_label.trim()||data.promotion_label.length>100))
+    || ((data.merchandise_discount_minor+data.shipping_discount_minor>0)!==(data.promotion_label!==null))
+    || typeof data.quote_token!=="string"||! /^(?:[a-f0-9]{64})$/.test(data.quote_token)) return null;
   if (withCity) {
     if (!amount(data.delivery_minor) || !amount(data.total_minor)
-      || data.subtotal_minor + data.delivery_minor !== data.total_minor) return null;
+      || data.subtotal_minor - data.merchandise_discount_minor + data.delivery_minor !== data.total_minor) return null;
   } else if (data.delivery_minor !== null || data.total_minor !== null) return null;
 
   const quantities = new Map(requestedItems.map((item) => [item.sku, item.quantity]));
   const items: CheckoutQuote["items"] = [];
-  let subtotal = 0;
+  let subtotal = 0, discounts = 0;
   for (const value of data.items) {
     const item = record(value);
     if (!item || !isCartSku(item.sku) || !amount(item.quantity) || item.quantity !== quantities.get(item.sku)
       || !amount(item.unit_price_minor) || item.unit_price_minor === 0 || !amount(item.line_total_minor)
       || item.quantity * item.unit_price_minor !== item.line_total_minor
+      || !amount(item.discount_minor)||item.discount_minor>item.line_total_minor-item.quantity
       || typeof item.product_slug !== "string" || !citySlug(item.product_slug)
       || typeof item.product_name !== "string" || typeof item.variant_name !== "string") return null;
 
     quantities.delete(item.sku);
     subtotal += item.line_total_minor;
+    discounts += item.discount_minor;
     items.push({
       sku: item.sku,
       productSlug: item.product_slug,
@@ -179,14 +198,16 @@ function parseQuote(body: unknown, requestedItems: CheckoutCartItem[], withCity:
       quantity: item.quantity,
       unitPriceMinor: item.unit_price_minor,
       lineTotalMinor: item.line_total_minor,
+      discountMinor:item.discount_minor,
     });
   }
 
-  if (subtotal !== data.subtotal_minor) return null;
+  if (subtotal !== data.subtotal_minor||discounts!==data.merchandise_discount_minor) return null;
   return {
     currency: "PKR",
     items,
     subtotalMinor: data.subtotal_minor,
+    merchandiseDiscountMinor:data.merchandise_discount_minor,shippingDiscountMinor:data.shipping_discount_minor,promotionLabel:data.promotion_label,quoteToken:data.quote_token,
     deliveryMinor: withCity && amount(data.delivery_minor) ? data.delivery_minor : null,
     totalMinor: withCity && amount(data.total_minor) ? data.total_minor : null,
   };
@@ -222,10 +243,11 @@ export async function quoteCheckout(request: Request) {
 
   const items = cartItems(body.items);
   const city = body.citySlug ?? null;
-  if (!items || (city !== null && !citySlug(city))) return error("VALIDATION");
+  const code=promotionCode(body.code),phone=quotePhone(body.phone);
+  if (!items || (city !== null && !citySlug(city))||code===null||(body.phone!=null&&phone===null)) return error("VALIDATION");
 
-  const result = await supabaseRequest("/rest/v1/rpc/quote_checkout", secretKey(), {
-    p_items: items, p_city_slug: city,
+  const result = await supabaseRequest("/rest/v1/rpc/quote_promoted_checkout", secretKey(), {
+    p_items: items, p_city_slug: city, p_code:code,p_phone:phone,
   });
   if (result instanceof Response) return result;
 
@@ -242,14 +264,15 @@ export async function placeCodOrder(request: Request) {
   const name = text(body.recipientName, 2, 120);
   const address = text(body.address, 5, 300);
   const phone = text(body.phone, 10, 30);
+  const code=promotionCode(body.code);
   const hasPostal = body.postalCode !== undefined && body.postalCode !== "";
   const postal = hasPostal ? text(body.postalCode, 5, 5) : null;
   if (!items || !name || !address || !phone || !citySlug(body.citySlug)
     || (hasPostal && (!postal || !/^\d{5}$/.test(postal)))
     || typeof body.requestId !== "string" || !uuidV4.test(body.requestId)
-    || !amount(body.expectedTotalMinor) || body.expectedTotalMinor === 0) return error("VALIDATION");
+    || !amount(body.expectedTotalMinor) || body.expectedTotalMinor === 0||code===null||typeof body.quoteToken!=="string"||! /^[a-f0-9]{64}$/.test(body.quoteToken)) return error("VALIDATION");
 
-  const result = await supabaseRequest("/rest/v1/rpc/place_cod_order", secretKey(), {
+  const result = await supabaseRequest("/rest/v1/rpc/place_promoted_cod_order", secretKey(), {
     p_items: items,
     p_city_slug: body.citySlug,
     p_recipient_name: name,
@@ -258,6 +281,7 @@ export async function placeCodOrder(request: Request) {
     p_postal_code: postal,
     p_request_id: body.requestId,
     p_expected_total_minor: body.expectedTotalMinor,
+    p_code:code,p_quote_token:body.quoteToken,
   });
   if (result instanceof Response) return result;
 

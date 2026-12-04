@@ -19,6 +19,8 @@ type OrderSubmission = Delivery & {
   items: CheckoutCartItem[];
   expectedTotalMinor: number;
   requestId: string;
+  code:string;
+  quoteToken:string;
 };
 
 type Attempt = { body: OrderSubmission; quote: CheckoutQuote };
@@ -81,10 +83,10 @@ function useDeliveryCities(active: boolean) {
   return { result: result?.revision === revision ? result.value : undefined, retry: () => setRevision((number) => number + 1) };
 }
 
-function useCheckoutQuote(items: CheckoutCartItem[], citySlug: string, active: boolean) {
+function useCheckoutQuote(items: CheckoutCartItem[], citySlug: string, phone:string|null,code:string,active: boolean) {
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<{ key: string; value: Result<CheckoutQuote> }>();
-  const key = JSON.stringify([items, citySlug, revision]);
+  const key = JSON.stringify([items, citySlug, phone,code,revision]);
 
   useEffect(() => {
     if (!active) return;
@@ -92,13 +94,13 @@ function useCheckoutQuote(items: CheckoutCartItem[], citySlug: string, active: b
     void checkoutRequest<CheckoutQuote>(
       "quote",
       AbortSignal.any([request.signal, AbortSignal.timeout(8000)]),
-      { items, ...(citySlug ? { citySlug } : {}) },
+      { items, ...(citySlug ? { citySlug } : {}),...(phone?{phone}:{}),code },
     ).then((value) => {
       if (!request.signal.aborted) setResult({ key, value });
     });
 
     return () => request.abort();
-  }, [active, citySlug, items, key]);
+  }, [active, citySlug, items, key,phone,code]);
 
   return { result: result?.key === key ? result.value : undefined, retry: () => setRevision((number) => number + 1) };
 }
@@ -143,9 +145,10 @@ function CheckoutSummary({ quote, showEdit }: { quote?: CheckoutQuote; showEdit:
           </ul>
           <dl className="checkout-totals" aria-live="polite">
             <div><dt>Subtotal</dt><dd>{formatPkr(quote.subtotalMinor)}</dd></div>
+            {quote.merchandiseDiscountMinor>0&&<div className="checkout-saving"><dt>{quote.promotionLabel??"Discount"}</dt><dd>−{formatPkr(quote.merchandiseDiscountMinor)}</dd></div>}
             <div>
               <dt>Delivery</dt>
-              <dd>{quote.deliveryMinor === null ? "Select a city" : formatPkr(quote.deliveryMinor)}</dd>
+              <dd>{quote.deliveryMinor === null ? "Select a city" : quote.shippingDiscountMinor>0?<><s>{formatPkr(quote.deliveryMinor+quote.shippingDiscountMinor)}</s> <span className="checkout-saving">Free</span></>:formatPkr(quote.deliveryMinor)}</dd>
             </div>
             <div className="checkout-total">
               <dt>Total to pay</dt>
@@ -163,6 +166,9 @@ function CheckoutSummary({ quote, showEdit }: { quote?: CheckoutQuote; showEdit:
 export function Checkout() {
   const { items, ready, removeOrderedItems } = useCart();
   const [details, setDetails] = useState(initialDelivery);
+  const [coupon,setCoupon]=useState("");
+  const [appliedCode,setAppliedCode]=useState("");
+  const [couponError,setCouponError]=useState("");
   const [touched, setTouched] = useState<Partial<Record<keyof Delivery, boolean>>>({});
   const [attempt, setAttempt] = useState<Attempt>();
   const [sending, setSending] = useState(false);
@@ -174,7 +180,7 @@ export function Checkout() {
   const confirmationTitle = useRef<HTMLHeadingElement>(null);
   const active = ready && items.length > 0 && !receipt && !attempt;
   const deliveryRequest = useDeliveryCities(active);
-  const quoteRequest = useCheckoutQuote(items, details.citySlug, active);
+  const quoteRequest = useCheckoutQuote(items, details.citySlug,mobilePhone(details.phone),appliedCode, active);
   const deliveryResult = deliveryRequest.result;
   const quoteResult = quoteRequest.result;
   const cities = deliveryResult && "data" in deliveryResult ? deliveryResult.data.cities : [];
@@ -222,6 +228,7 @@ export function Checkout() {
           postalCode: details.postalCode.trim(),
           requestId: crypto.randomUUID(),
           expectedTotalMinor: quote.totalMinor,
+          code:appliedCode,quoteToken:quote.quoteToken,
         },
       };
       setAttempt(currentAttempt);
@@ -237,6 +244,7 @@ export function Checkout() {
         removeOrderedItems(currentAttempt.body.items);
         setAttempt(undefined);
         setDetails(initialDelivery);
+        setCoupon("");setAppliedCode("");
         return;
       }
 
@@ -255,7 +263,7 @@ export function Checkout() {
       setFeedback(result.error.code === "TOTAL_CHANGED"
         ? "Your total changed. Review the updated price before placing your order."
         : result.error.message);
-      if (["TOTAL_CHANGED", "ITEM_UNAVAILABLE", "OUT_OF_STOCK", "DELIVERY_UNAVAILABLE"].includes(result.error.code)) {
+      if (["TOTAL_CHANGED", "ITEM_UNAVAILABLE", "OUT_OF_STOCK", "DELIVERY_UNAVAILABLE","PROMOTION_UNAVAILABLE"].includes(result.error.code)) {
         quoteRequest.retry();
       }
       if (result.error.code === "DELIVERY_UNAVAILABLE") deliveryRequest.retry();
@@ -392,6 +400,11 @@ export function Checkout() {
           </div>
           <div className="checkout-review">
             <CheckoutSummary quote={quote} showEdit={!attempt} />
+            <section className="checkout-coupon" aria-labelledby="checkout-coupon-title">
+              <h2 id="checkout-coupon-title">Discount code</h2>
+              {appliedCode?<div className="checkout-coupon-applied"><span>{appliedCode}{quote?.promotionLabel===appliedCode?" · Applied":""}</span><Button type="button" variant="quiet" disabled={disabled} onClick={()=>{setAppliedCode("");setCoupon("");setCouponError("");setFeedback(undefined);}}>Remove</Button></div>:
+              <><label htmlFor="checkout-coupon" className="checkout-muted">Have a code? Enter it here.</label><div className="checkout-coupon-controls"><input id="checkout-coupon" className="dw-control" maxLength={32} autoComplete="off" autoCapitalize="characters" spellCheck={false} value={coupon} disabled={disabled} aria-invalid={couponError?true:undefined} aria-describedby={couponError?"checkout-coupon-error":undefined} onChange={e=>{setCoupon(e.target.value.toUpperCase());setCouponError("");}} onKeyDown={e=>{if(e.key==="Enter")e.preventDefault();}}/><Button type="button" variant="secondary" disabled={disabled||!coupon.trim()} onClick={()=>{const value=coupon.trim().toUpperCase();if(!details.citySlug||!mobilePhone(details.phone)){setCouponError("Enter your delivery city and mobile number first.");return;}if(!/^[A-Z0-9][A-Z0-9_-]{2,31}$/.test(value)){setCouponError("Enter a valid discount code.");return;}setCouponError("");setAppliedCode(value);setFeedback(undefined);}}>Apply</Button></div>{couponError&&<p role="alert" id="checkout-coupon-error" className="checkout-feedback">{couponError}</p>}</>}
+            </section>
             {!attempt && quoteResult && "error" in quoteResult && (
               <div className="checkout-feedback" role="alert">
                 <p>{quoteResult.error.message}</p>

@@ -95,6 +95,7 @@ export function Cart() {
         <h2 id="cart-summary-heading">Order summary</h2>
         <dl>
           <div><dt>Subtotal</dt><dd>{quote ? formatPkr(quote.subtotalMinor) : "—"}</dd></div>
+          {quote&&quote.merchandiseDiscountMinor>0&&<><div><dt>{quote.promotionLabel??"Discount"}</dt><dd>−{formatPkr(quote.merchandiseDiscountMinor)}</dd></div><div><dt>Discounted subtotal</dt><dd>{formatPkr(quote.subtotalMinor-quote.merchandiseDiscountMinor)}</dd></div></>}
           <div><dt>Delivery</dt><dd>Calculated at checkout</dd></div>
         </dl>
         {quote ? <ActionLink href="/checkout">Continue to checkout</ActionLink> :
