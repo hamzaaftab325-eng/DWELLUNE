@@ -59,3 +59,5 @@
 @media(max-width:640px){.ps-pending-media,.ps-preview-body{grid-template-columns:1fr}.ps-preview-head{align-items:flex-start;flex-wrap:wrap}.ps-studio-header .ps-header-actions{justify-content:flex-start}}
 
 .ps-cleanup-row{display:grid;gap:.5rem}.ps-cleanup-row[open]>summary{margin-bottom:.6rem}.ps-cleanup-row small{display:block;color:var(--muted);margin-top:.5rem;font-size:.78rem}
+
+.ps-image-inspector .ps-local-photo{max-width:15rem;aspect-ratio:4/3}.ps-image-inspector .ps-details{display:grid;gap:.6rem}.ps-image-inspector .ps-details:not([open]){display:block}.ps-editor-tabs button[aria-selected=true]{font-weight:650}.ps-studio-header .ps-header-actions .ow-primary{min-height:2.75rem}

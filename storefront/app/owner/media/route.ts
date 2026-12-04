@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { getCloudinaryConfig, mediaUploadProvider, uploadCloudinaryImage, deleteCloudinaryImage, parseMediaDelivery, parseCloudinaryImport, deliverCloudinaryImage } from "@/lib/cloudinary-media";
+import { getCloudinaryConfig, mediaUploadProvider, uploadCloudinaryImage, parseCloudinaryImport, deliverCloudinaryImage } from "@/lib/cloudinary-media";
 import { NextRequest, NextResponse } from "next/server";
 import { isSameOriginPost } from "@/lib/request-origin";
 import { sessionCookie } from "../owner-session";
-import { checkOwner, ownerConnection, ownerRpc, ownerPrivateHeaders as headers, uuidPattern, mediaPathPattern } from "../workspace-server";
+import { cleanProductMedia } from "../product-cleanup";
+import { checkOwner, ownerConnection, ownerRpc, ownerPrivateHeaders as headers, uuidPattern } from "../workspace-server";
 
 const limit = 3_500_000;
 const extensions: Record<string,string> = {"image/webp":"webp","image/png":"png","image/jpeg":"jpg"};
@@ -38,7 +39,7 @@ function signatureMatches(bytes: Uint8Array,type: string) {
   return false;
 }
 export async function POST(request: NextRequest) {
-  const redirect=(result:string)=>request.headers.get("accept")==="application/json"?NextResponse.json({result},{headers,status:result==="saved"?200:result==="media_unlinked"||result==="media_pending"?202:422}):new NextResponse(null,{status:303,headers:{...headers,Location:"/owner?section=products&result="+result}});
+  const redirect=(result:string)=>request.headers.get("accept")==="application/json"?NextResponse.json({result},{headers,status:result==="saved"?200:result==="media_unlinked"||result==="media_pending"||result==="replacement_pending"?202:422}):new NextResponse(null,{status:303,headers:{...headers,Location:"/owner?section=products&result="+result}});
   if (!isSameOriginPost(request)) return new Response(null,{status:403,headers});
   const token = request.cookies.get(sessionCookie)?.value;
   const access = await checkOwner(token);
@@ -51,27 +52,9 @@ export async function POST(request: NextRequest) {
   if (action === "remove") {
     const id = form.get("id");
     if (typeof id!=="string" || !uuidPattern.test(id)) return redirect("invalid");
-    const removed = await ownerRpc(token,"owner_media_detach",{p_media:id});
-    if (removed.kind!=="loaded") return redirect(removed.kind);
-    if (!removed.data || typeof removed.data !== "object" || Array.isArray(removed.data)) return redirect("unavailable");
-    const record=removed.data as Record<string,unknown>;
-    if(typeof record.path!=="string"||!mediaPathPattern.test(record.path))return redirect("unavailable");
-    const delivery=parseMediaDelivery(record,record.path);
-    if(!delivery)return redirect("media_unlinked");
-    if(delivery.provider==="cloudinary"){
-      const config=getCloudinaryConfig();
-      if(!config)return redirect("media_unlinked");
-      try{return redirect(await deleteCloudinaryImage(config,record.path,delivery)?"saved":"media_unlinked");}
-      catch{return redirect("media_unlinked");}
-    }
-    try {
-      const response = await fetch(new URL("/storage/v1/object/catalog-media",connection.origin),{
-        method:"DELETE",headers:{...connection.headers,"Content-Type":"application/json"},
-        body:JSON.stringify({prefixes:[record.path]}),redirect:"manual",signal:AbortSignal.timeout(12000),
-      });
-      await response.body?.cancel();
-      return redirect(response.ok?"saved":"media_unlinked");
-    } catch {return redirect("media_unlinked");}
+    const removed=await ownerRpc(token,"owner_remove_or_replace_media",{p_media:id});
+    if(removed.kind!=="loaded")return redirect(removed.kind);
+    return redirect(await cleanProductMedia(token)===0?"saved":"media_unlinked");
   }
   const product = form.get("product");
   const alt = form.get("alt");
@@ -87,7 +70,17 @@ export async function POST(request: NextRequest) {
     return redirect(attached.kind==="loaded"?"saved":attached.kind);
   }
   const file = form.get("file");
-  if(action!=="upload" || typeof product!=="string" || !uuidPattern.test(product) ||
+  const replacement=form.get("replace_id");
+  if(action==="replace"&&(typeof replacement!=="string"||!uuidPattern.test(replacement)))return redirect("invalid");
+  async function finish(attached:Awaited<ReturnType<typeof ownerRpc>>){
+    if(attached.kind!=="loaded")return redirect("media_pending");
+    if(action!=="replace")return redirect("saved");
+    if(typeof attached.data!=="string"||!uuidPattern.test(attached.data))return redirect("replacement_pending");
+    const replaced=await ownerRpc(token,"owner_remove_or_replace_media",{p_media:replacement,p_replacement:attached.data});
+    if(replaced.kind!=="loaded")return redirect("replacement_pending");
+    return redirect(await cleanProductMedia(token)===0?"saved":"media_unlinked");
+  }
+  if((action!=="upload"&&action!=="replace") || typeof product!=="string" || !uuidPattern.test(product) ||
     typeof alt!=="string" || !alt.trim() || alt.trim().length>250 || !(file instanceof File) ||
     !Object.hasOwn(extensions,file.type) || file.size<16 || file.size>limit) return redirect("invalid");
   const bytes=new Uint8Array(await file.arrayBuffer());
@@ -100,7 +93,7 @@ export async function POST(request: NextRequest) {
       const image=await uploadCloudinaryImage(config,path,file);
       const attached=await ownerRpc(token,"owner_cloudinary_attach",{p_product:product,p_path:path,p_alt:alt.trim(),p_asset_id:image.asset_id,p_public_id:image.public_id,p_version:image.version});
       // Keep the object for reconciliation if attachment status is ambiguous.
-      return redirect(attached.kind==="loaded"?"saved":"media_pending");
+      return finish(attached);
     }catch{return redirect("upload_failed");}
   }
   const path=product.toLowerCase()+"/"+randomUUID()+"."+extensions[file.type];
@@ -113,6 +106,6 @@ export async function POST(request: NextRequest) {
     if(!response.ok)return redirect("upload_failed");
     const attached=await ownerRpc(token,"owner_media_attach",{p_product:product,p_path:path,p_alt:alt.trim()});
     // Never delete an uploaded object after an ambiguous RPC timeout: the link may have committed.
-    return redirect(attached.kind==="loaded"?"saved":"media_pending");
+    return finish(attached);
   } catch {return redirect("upload_failed");}
 }

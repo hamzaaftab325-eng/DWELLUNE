@@ -3,7 +3,7 @@ import { getSupabaseOrigin } from "@/lib/supabase-origin";
 import type { Workspace, WorkspaceQuery } from "./workspace-contract";
 
 const jwtShape = /^[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+$/;
-type RpcName = "owner_delete_product" | "owner_product_cleanup" | "owner_product_studio" | "owner_product_mutation" | "owner_workspace" | "owner_catalog_action" | "owner_order_transition" | "owner_media_attach" | "owner_media_detach" | "owner_cloudinary_attach" | "get_catalog_media_delivery";
+type RpcName = "owner_order_export" | "owner_order_reconciliation" | "owner_order_ops_read" | "owner_order_ops_mutate" | "owner_order_bulk_confirm" | "owner_remove_or_replace_media" | "owner_delete_product" | "owner_product_cleanup" | "owner_product_studio" | "owner_product_mutation" | "owner_workspace" | "owner_catalog_action" | "owner_order_transition" | "owner_media_attach" | "owner_media_detach" | "owner_cloudinary_attach" | "get_catalog_media_delivery";
 type Failure = "denied" | "invalid" | "unavailable";
 
 export function ownerConnection(token: string | undefined) {
@@ -42,7 +42,12 @@ export async function getWorkspace(token: string | undefined, params: WorkspaceQ
   });
   if (result.kind !== "loaded") return result;
   if (!result.data || typeof result.data !== "object" || Array.isArray(result.data)) return {kind:"unavailable"} as const;
-  return {kind:"loaded",data:result.data as Workspace} as const;
+  const data=result.data as Workspace;
+  if(params.section==="orders"){
+    const report=await ownerRpc(token,"owner_order_reconciliation",{p_days:params.days});
+    if(report.kind==="loaded"&&report.data&&typeof report.data==="object"&&!Array.isArray(report.data)) data.reconciliation=report.data as Record<string,unknown>;
+  }
+  return {kind:"loaded",data} as const;
 }
 export async function checkOwner(token: string | undefined) {
   return ownerRpc(token, "owner_workspace", { p_section: "settings" });

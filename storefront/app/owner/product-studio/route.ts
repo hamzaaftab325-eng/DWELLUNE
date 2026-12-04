@@ -46,6 +46,19 @@ export async function POST(request:NextRequest){
    if(!name||name.length>200||!slug||slug.length>100||!(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).test(slug)||!uuidPattern.test(category)||!specs||Object.entries(specs).length>40||Object.entries(specs).some(([key,value])=>!key.trim()||key.length>100||typeof value!=="string"||!value.trim()||value.length>500))throw Error("Check title, category, URL handle and specifications.");
    if(text(data.description).length>5000||text(data.seo_title).length>120||text(data.seo_description).length>320)throw Error("Product text exceeds the supported length.");
   }
+  if(action==="save"&&text(data.id)){
+   const id=text(data.id);
+   if(!uuidPattern.test(id))throw Error("Product not found.");
+   const result=await getProductStudio(token,{section:"products",days:30,offset:0,query:"",filter:"all",sort:"default"},id);
+   if(result.kind!=="loaded"||!result.data.rows?.[0])throw Error("Product could not be loaded.");
+   const current=result.data.rows[0];
+   if(current.status==="published"){
+    if(data.revision!==current.revision)return response({message:"This product changed in another session. Reload before saving."},409);
+    if(data.slug!==current.slug)throw Error("Keep the published URL handle unchanged.");
+    const issues=await verifyPublication(token,{...current,name:data.name,description:data.description,seo_title:data.seo_title,seo_description:data.seo_description,category_active:(result.data.categories??[]).some(c=>c.id===data.category_id&&c.is_active===true)});
+    if(issues.length)return response({message:"Live changes could not be applied.",issues},422);
+   }
+  }
   if(action==="variant"){
    data.price_minor=minor(data.price_pkr);
    data.compare_at_minor=minor(data.compare_at_pkr,true);
@@ -65,7 +78,7 @@ export async function POST(request:NextRequest){
   }
   const result=await ownerRpc(token,"owner_product_mutation",{p_action:action,p_data:data});
   if(result.kind!=="loaded"){
-   const message=result.kind==="denied"?"Your owner session expired. Sign in again.":result.kind==="unavailable"?"The update could not be confirmed. Refresh before retrying.":action==="save"?"Save rejected. Check the unique URL handle, category and product status.":action==="variant"?"Variant rejected. Check SKU uniqueness, prices and draft status.":action==="status"?"Publication rejected. Review the saved product and its requirements.":"The change was rejected. Refresh and check the record.";
+   const message=result.kind==="denied"?"Your owner session expired. Sign in again.":result.kind==="unavailable"?"The update could not be confirmed. Refresh before retrying.":action==="save"?"Save rejected. Check the required fields and category, or reload if another edit changed this product.":action==="variant"?"Variant rejected. Check SKU uniqueness, prices and revision, and keep an active configured variant on published products.":action==="status"?"Publication rejected. Review the saved product and its requirements.":"The change was rejected. Refresh and check the record.";
    return response({message},result.kind==="denied"?403:result.kind==="unavailable"?503:422);
   }
   return response({message:"Changes saved.",...record(result.data)});

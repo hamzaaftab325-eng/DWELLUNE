@@ -3,22 +3,6 @@ import { asText as str, asNumber as num, rows, type Workspace } from "@/app/owne
 import { Panel, Field, TextArea, Hidden, Form, Active, Status, Empty } from "./primitives";
 const pakistanDate = new Intl.DateTimeFormat("en-PK",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Karachi"});
 function date(value:unknown){const parsed=new Date(str(value));return Number.isNaN(parsed.getTime())?"—":pakistanDate.format(parsed);}
-const transitions:Record<string,string[]>={placed:["confirmed","cancelled"],confirmed:["shipped","cancelled"],shipped:["delivered"],delivered:["paid"]};
-export function Orders({data}:{data:Workspace}) {
-  return <Panel title="Orders" description="Review actual orders, delivery details and cash-on-delivery settlement.">
-    {(data.rows??[]).map(order=>{
-      const status=str(order.order_status);
-      const options=(transitions[status]??[]).filter(value=>value!=="paid"||order.payment_status==="unpaid");
-      return <details className="ow-record" key={str(order.id)}><summary>{str(order.order_reference)} · {formatPkr(num(order.total_minor))}<Status value={status}/></summary>
-        <p>{date(order.created_at)} · <Status value={str(order.payment_status)}/></p>
-        <p>{str(order.recipient_name)} · {str(order.phone)}</p>
-        <p>{str(order.address_line)}, {str(order.city_name)} {str(order.postal_code)}</p>
-        <ul className="ow-list">{rows(order.items).map(item=><li key={str(item.sku)}><span>{str(item.name)} · {str(item.variant)} × {num(item.quantity)}</span><strong>{formatPkr(num(item.total))}</strong></li>)}</ul>
-        {options.length>0&&<Form action="order_transition" section="orders" submit="Apply order update"><Hidden name="id" value={str(order.id)}/><label className="ow-field"><span>Next state</span><select name="next" required defaultValue=""><option value="" disabled>Select an action</option>{options.map(option=><option key={option}>{option}</option>)}</select></label><p className="ow-help">Cancellation restores reserved stock. Only delivered orders can be marked paid.</p></Form>}
-      </details>;
-    })}{!data.rows?.length&&<Empty message="No matching orders. Actual orders will appear after checkout is used."/>}
-  </Panel>;
-}
 export function Customers({data}:{data:Workspace}) {
   return <Panel title="Customer CRM" description={`Guest COD contacts are grouped by normalized phone number. Registered accounts: ${num(data.registered_total)}.`}>
     {(data.rows??[]).map(customer=><details className="ow-record" key={str(customer.phone)}><summary>{str(customer.name)} · {str(customer.phone)}<Status value={num(customer.orders)+" orders"}/></summary>

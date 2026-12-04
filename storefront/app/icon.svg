@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Dwellune</title>
+  <rect width="64" height="64" rx="14" fill="#8f6d31"/>
+  <path fill="#fffefb" fill-rule="evenodd" d="M15 13h15c14 0 23 7 23 19S44 51 30 51H15v-3h4V16h-4zm11 3v32h4c11 0 16-6 16-16s-5-16-16-16z"/>
+</svg>

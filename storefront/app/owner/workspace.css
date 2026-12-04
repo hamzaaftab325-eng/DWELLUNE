@@ -76,3 +76,31 @@
 .ow-shell :focus-visible {outline:2px solid var(--gold-hover);outline-offset:3px}
 @media(max-width:1000px){.ow-two{grid-template-columns:1fr}}
 @media(max-width:480px){.ow-heading{align-items:flex-start;flex-direction:column}.ow-form{grid-template-columns:1fr}.ow-panel{padding:var(--space-3)}.ow-status{font-size:.75rem}.ow-search .ow-field{flex:1 1 9rem}}
+
+/* Order operations reuse the workspace tokens and table primitives. */
+.ow-order-table tbody th {background:transparent;font-weight:600}
+.ow-order-table a,.ow-order-address a {color:var(--gold-hover);text-underline-offset:.2em}
+.ow-order-address,.ow-order-summary {display:grid;gap:var(--space-3);margin:0;min-width:0}
+.ow-order-address dt,.ow-order-summary dt {color:var(--muted);font-size:.85rem}
+.ow-order-address dd,.ow-order-summary dd {margin:.3rem 0 0;overflow-wrap:anywhere}
+.ow-order-summary>div {display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-3)}
+.ow-order-summary>div:last-child {border-top:1px solid var(--line);padding-top:var(--space-3);font-weight:650}
+.ow-order-summary dd {text-align:right}
+
+.ow-order-tools{display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center;margin-block:var(--space-3)}
+.ow-order-tools a{color:var(--gold-hover);text-underline-offset:.2em}
+.ow-bulk-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:var(--space-2)}
+.ow-order-timeline{list-style:none;margin:0;padding:0}
+.ow-order-timeline li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--space-2);border-bottom:1px solid var(--line);padding:var(--space-3) 0;overflow-wrap:anywhere}
+.ow-order-timeline li time{font-size:.8rem;color:var(--muted)}
+.ow-order-timeline li strong{text-transform:capitalize}
+.ow-print-document .ow-table th,.ow-print-document .ow-table td{white-space:normal;overflow-wrap:anywhere}
+.ow-primary:disabled{opacity:.55;cursor:not-allowed}
+@media print {
+  body:has(.ow-print-document) *{visibility:hidden}
+  body:has(.ow-print-document) .ow-print-document,body:has(.ow-print-document) .ow-print-document *{visibility:visible}
+  body:has(.ow-print-document) .ow-print-document{position:absolute;inset:0 auto auto 0;width:100%;padding:0;border:0;box-shadow:none;background:white;color:black;backdrop-filter:none}
+  body:has(.ow-print-document) .ow-no-print,body:has(.ow-print-document) .ow-no-print *{display:none!important;visibility:hidden!important}
+  .ow-print-document .ow-table{overflow:visible}
+  .ow-print-document tr{break-inside:avoid}
+}

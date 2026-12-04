@@ -4,7 +4,7 @@ Apply this file from the start of every task in this repository. Read it before 
 
 ## Before every task
 
-- Load **Dwellune Quality System** (`dwellune-quality-system`) before planning, implementing, or reviewing any Dwellune task. Read its `SKILL.md` first and open the bundled references relevant to the task.
+- Load **Dwellune Quality System** (`dwellune-quality-system`) before planning, implementing, or reviewing any Dwellune task. Read its `SKILL.md` first and open the bundled references relevant to the task. If native skill discovery is unavailable, read the complete project attachment `dwellune-quality-system.zip` or a verified extracted copy. Apply current repository deployment rules (native Next.js on Vercel), and use only GSAP and Lenis for motion; these override the older Cloudflare and optional Motion references in version 2.1.
 - Use the skill to define observable acceptance criteria and choose the appropriate verification checks. Apply the repository rules and the current request when deciding scope and release authorization.
 - If the skill is unavailable, report that limitation and follow this file for work you can verify. Hold release if any required check is blocked.
 

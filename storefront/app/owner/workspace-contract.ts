@@ -3,6 +3,7 @@ export type Section = typeof sections[number];
 export type Row = Record<string, unknown>;
 export type Workspace = {
   rows?: Row[];
+  reconciliation?: Row;
   counts?: Record<string,number>;
   total?: number;
   categories?: Row[];
@@ -23,7 +24,7 @@ export const filters: Record<Section, readonly string[]> = {
   overview: ["all"],
   products: ["all", "draft", "published", "archived"],
   inventory: ["all", "low", "inactive"],
-  orders: ["all", "placed", "confirmed", "shipped", "delivered", "cancelled", "paid", "unpaid"],
+  orders: ["all", "placed", "confirmed", "shipped", "delivered", "cancelled", "returned", "paid", "unpaid"],
   customers: ["all"],
   delivery: ["all", "active", "inactive"],
   settings: ["all"],

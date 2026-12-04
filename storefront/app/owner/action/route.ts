@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isSameOriginPost } from "@/lib/request-origin";
 import { sessionCookie } from "../owner-session";
-import { ownerRpc, ownerPrivateHeaders as headers } from "../workspace-server";
+import { ownerRpc, ownerPrivateHeaders as headers, uuidPattern } from "../workspace-server";
 import { getSection } from "../workspace-contract";
 
 const actions = new Set([
   "category_create", "category_edit", "product_create", "product_edit", "product_status",
   "variant_create", "variant_edit", "inventory_adjust", "media_alt", "delivery_create",
-  "delivery_edit", "customer_note", "settings_save", "order_transition",
+  "delivery_edit", "customer_note", "settings_save", "order_transition", "order_ops", "order_bulk_confirm",
 ]);
 const fields = new Set([
   "id","name","slug","category_id","description","seo_title","seo_description","specifications",
@@ -65,10 +65,32 @@ export async function POST(request: NextRequest) {
       delete payload[source];
     }
   }
+  const orderReturn=form.get("return_order");
+  if(action==="order_transition"&&orderReturn!==null&&(orderReturn!==data.id||!uuidPattern.test(orderReturn)||form.get("confirm_transition")!=="true"))return new Response(null,{status:400,headers});
   const token = request.cookies.get(sessionCookie)?.value;
+  if(action==="order_bulk_confirm"){
+    const ids=form.getAll("order_id");
+    if(ids.length<1||ids.length>50||new Set(ids).size!==ids.length||ids.some(id=>!uuidPattern.test(id))||form.get("confirm_transition")!=="true")return new Response(null,{status:400,headers});
+    const bulk=await ownerRpc(token,"owner_order_bulk_confirm",{p_ids:ids,p_verified:true});
+    return new NextResponse(null,{status:303,headers:{...headers,Location:"/owner?section=orders&result="+(bulk.kind==="loaded"?"saved":bulk.kind)}});
+  }
+  if(action==="order_ops"){
+    const id=form.get("id"),operation=form.get("operation");
+    if(!id||!uuidPattern.test(id)||!operation||!["confirm","cancel","pack","ship","delivery_failed","retry_delivery","deliver","collect","settle","return_received","line_return","refund","note"].includes(operation)||form.get("confirm_transition")!=="true")return new Response(null,{status:400,headers});
+    const amount=operation==="settle"?minorUnits(form.get("settlement_pkr")):null;
+    if(operation==="settle"&&amount===null)return new Response(null,{status:400,headers});
+    const requestId=form.get("request_id");
+    const refundAmount=operation==="refund"?minorUnits(form.get("refund_pkr")):null;
+    if((operation==="line_return"||operation==="refund")&&(!requestId||!uuidPattern.test(requestId)))return new Response(null,{status:400,headers});
+    if(operation==="refund"&&(!refundAmount||refundAmount<=0))return new Response(null,{status:400,headers});
+    if(operation==="line_return"&&(!uuidPattern.test(form.get("variant_id")??"")||!/^\d{1,2}$/.test(form.get("quantity")??"")||!/^\d{1,2}$/.test(form.get("restock_quantity")??"")))return new Response(null,{status:400,headers});
+    const outcome=await ownerRpc(token,"owner_order_ops_mutate",{p_id:id,p_action:operation,p_data:{verified:true,request_id:requestId,variant_id:form.get("variant_id"),quantity:form.get("quantity"),restock_quantity:form.get("restock_quantity"),refund_minor:refundAmount,refund_reference:form.get("refund_reference"),courier:form.get("courier")??"",tracking:form.get("tracking")??"",reason:form.get("reason")??"",settlement_reference:form.get("settlement_reference")??"",settlement_minor:amount,restock:form.get("restock")??""}});
+    return new NextResponse(null,{status:303,headers:{...headers,Location:"/owner?section=orders&order="+encodeURIComponent(id)+"&result="+(outcome.kind==="loaded"?"saved":outcome.kind)}});
+  }
   const result = action === "order_transition"
     ? await ownerRpc(token,"owner_order_transition",{p_id:data.id,p_next:data.next})
     : await ownerRpc(token,"owner_catalog_action",{p_action:action,p_data:payload});
   const section = getSection(form.get("section"));
-  return new NextResponse(null,{status:303,headers:{...headers,Location:"/owner?section="+section+"&result="+(result.kind==="loaded"?"saved":result.kind)}});
+  const returnTo=action==="order_transition"&&orderReturn!==null?"/owner?section=orders&order="+encodeURIComponent(orderReturn):"/owner?section="+section;
+  return new NextResponse(null,{status:303,headers:{...headers,Location:returnTo+"&result="+(result.kind==="loaded"?"saved":result.kind)}});
 }
