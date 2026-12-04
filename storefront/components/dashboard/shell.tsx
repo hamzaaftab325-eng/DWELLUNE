@@ -9,7 +9,7 @@ import {useAdminMotion} from "./admin-motion";
 
 export function DashboardShell({section,children,motionKey}:{section:Section;children:ReactNode;motionKey?:string}) {
  const content=useRef<HTMLDivElement>(null);
- useAdminMotion(content,motionKey);
+ useAdminMotion(content,section==="analytics"?undefined:motionKey);
  const search=useRef<HTMLDialogElement>(null);
  const menu=useRef<HTMLDialogElement>(null);
  const searchInput=useRef<HTMLInputElement>(null);
@@ -26,10 +26,10 @@ export function DashboardShell({section,children,motionKey}:{section:Section;chi
  const current=navigationItems.find(item=>item.section===section);
  return <div className="dw-admin ow-shell">
    <aside className="dw-sidebar" aria-label="Workspace navigation">
-     <Link href="/owner" className="dw-brand"><span className="dw-brand-mark" aria-hidden="true">D</span><span><strong>Dwellune</strong><small>Commerce studio</small></span></Link>
+     <Link prefetch={section==="analytics"?false:undefined} href="/owner" className="dw-brand"><span className="dw-brand-mark" aria-hidden="true">D</span><span><strong>Dwellune</strong><small>Commerce studio</small></span></Link>
      <div className="dw-store"><span className="dw-store-mark"><DashboardIcon name="products"/></span><div><strong>Pakistan store</strong><small>PKR · Owner workspace</small></div></div>
      <nav aria-label="Owner workspace">{navigation.map(group=><div className="dw-nav-group" key={group.label}><p>{group.label}</p>{group.items.map(item=><Link prefetch={false} href={sectionHref(item.section)} key={item.section} aria-current={section===item.section?"page":undefined}><DashboardIcon name={item.section}/><span>{item.label}</span>{section===item.section&&<span className="dw-nav-dot" aria-hidden="true"/>}</Link>)}</div>)}</nav>
-     <div className="dw-sidebar-bottom"><Link href="/"><DashboardIcon name="external"/> View storefront</Link><Link prefetch={false} className="dw-owner-profile" href="/owner?section=settings"><span className="dw-owner-avatar"><DashboardIcon name="settings"/></span><span><strong>Owner settings</strong><small>Store administration</small></span><DashboardIcon name="arrow"/></Link></div>
+     <div className="dw-sidebar-bottom"><Link prefetch={section==="analytics"?false:undefined} href="/"><DashboardIcon name="external"/> View storefront</Link><Link prefetch={false} className="dw-owner-profile" href="/owner?section=settings"><span className="dw-owner-avatar"><DashboardIcon name="settings"/></span><span><strong>Owner settings</strong><small>Store administration</small></span><DashboardIcon name="arrow"/></Link></div>
    </aside>
    <div className="dw-stage">
      <header className="dw-topbar">
