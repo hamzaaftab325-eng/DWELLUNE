@@ -12,6 +12,7 @@ import "./owner.css";
 import "./workspace.css";
 import "./dashboard.css";
 import "./product-studio.css";
+import "./admin-registers.css";
 
 export const dynamic = "force-dynamic";
 
@@ -55,7 +56,7 @@ export default async function OwnerPage({searchParams}:PageProps) {
   const section=getSection(query.section);
   const requested=Number(query.days);
   const offset=Number(query.offset);
-  const params:WorkspaceQuery={section,days:[7,30,90].includes(requested)?requested:30,
+  const params:WorkspaceQuery={section,tab:section==="inventory"&&query.tab==="movements"?"movements":section==="orders"&&query.tab==="reconciliation"?"reconciliation":undefined,days:[7,30,90].includes(requested)?requested:30,
     offset:Number.isSafeInteger(offset)&&offset>=0&&offset<=1000000?offset:0,
     query:typeof query.q==="string"?query.q.trim().slice(0,100):"",
     filter:filterFor(section,query.filter),sort:sortFor(query.sort)};

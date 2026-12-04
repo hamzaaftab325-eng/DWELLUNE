@@ -49,6 +49,7 @@ export function sortFor(value: unknown) {
   return value === "asc" || value === "desc" ? value : "default";
 }
 export type WorkspaceQuery = {
+  tab?: "movements" | "reconciliation";
   section: Section;
   days: number;
   offset: number;
