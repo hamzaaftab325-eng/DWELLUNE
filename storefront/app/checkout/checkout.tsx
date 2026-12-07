@@ -10,6 +10,7 @@ import { formatPkr } from "@/lib/price";
 type Delivery = {
   recipientName: string;
   phone: string;
+  email: string;
   citySlug: string;
   address: string;
   postalCode: string;
@@ -30,6 +31,7 @@ type Result<T> = { data: T } | { error: CheckoutError };
 const initialDelivery: Delivery = {
   recipientName: "",
   phone: "",
+  email: "",
   citySlug: "",
   address: "",
   postalCode: "",
@@ -113,6 +115,7 @@ function mobilePhone(value: string) {
 
 function validateDelivery(delivery: Delivery, cities: CheckoutCity[]): FieldErrors {
   const errors: FieldErrors = {};
+  if(delivery.email.trim()&&!/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(delivery.email.trim()))errors.email="Enter a valid email or leave it blank.";
   if (delivery.recipientName.trim().length < 2) errors.recipientName = "Enter the recipient’s full name.";
   if (!mobilePhone(delivery.phone)) errors.phone = "Enter a Pakistani mobile number beginning with 03 or +923.";
   if (!cities.some(({ slug }) => slug === delivery.citySlug)) errors.citySlug = "Select an available delivery city.";
@@ -150,6 +153,7 @@ function CheckoutSummary({ quote, showEdit }: { quote?: CheckoutQuote; showEdit:
               <dt>Delivery</dt>
               <dd>{quote.deliveryMinor === null ? "Select a city" : quote.shippingDiscountMinor>0?<><s>{formatPkr(quote.deliveryMinor+quote.shippingDiscountMinor)}</s> <span className="checkout-saving">Free</span></>:formatPkr(quote.deliveryMinor)}</dd>
             </div>
+            {quote.inclusiveTaxMinor!==null&&<div><dt>Tax included in merchandise</dt><dd>{formatPkr(quote.inclusiveTaxMinor)}</dd></div>}
             <div className="checkout-total">
               <dt>Total to pay</dt>
               <dd>{quote.totalMinor === null ? "Pending delivery fee" : formatPkr(quote.totalMinor)}</dd>
@@ -223,6 +227,7 @@ export function Checkout() {
           items,
           citySlug: details.citySlug,
           recipientName: details.recipientName.trim(),
+          email:details.email.trim(),
           phone: mobilePhone(details.phone) ?? "",
           address: details.address.trim(),
           postalCode: details.postalCode.trim(),
@@ -344,6 +349,9 @@ export function Checkout() {
                 onBlur={() => markTouched("phone")}
                 onChange={(event) => updateDetails("phone", event.target.value)}
               />
+              <Input id="checkout-email" name="email" label="Email (optional)" type="email" autoComplete="email" value={details.email} maxLength={254}
+                hint="Used only for transactional order updates when available." error={displayError("email")}
+                onBlur={()=>markTouched("email")} onChange={event=>updateDetails("email",event.target.value)}/>
               <Select
                 id="checkout-citySlug"
                 name="citySlug"

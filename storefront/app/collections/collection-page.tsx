@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/storefront/product-card";
-import { StorefrontShell } from "@/components/storefront/storefront-shell";
+import { StorefrontShell } from "@/components/storefront/storefront-shell-server";
 import { ActionLink, Button, Container, EmptyState, Select } from "@/components/ui/ui";
 import { getCatalogListing } from "@/lib/catalog";
 import { categories } from "@/lib/storefront-categories";

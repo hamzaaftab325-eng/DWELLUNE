@@ -1,6 +1,6 @@
 import { isCheckoutEnabled } from "@/lib/checkout-config";
 import type { Metadata } from "next";
-import { StorefrontShell } from "@/components/storefront/storefront-shell";
+import { StorefrontShell } from "@/components/storefront/storefront-shell-server";
 import { Container } from "@/components/ui/ui";
 import { Cart } from "./cart";
 import "./cart.css";

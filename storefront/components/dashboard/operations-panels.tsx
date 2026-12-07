@@ -1,6 +1,6 @@
 import { formatPkr } from "@/lib/price";
 import { asText as str, asNumber as num, type Workspace } from "@/app/owner/workspace-contract";
-import { Panel, Field, TextArea, Hidden, Form, Active, Status, Empty } from "./primitives";
+import { Panel, Field, Hidden, Form, Active, Status, Empty } from "./primitives";
 export function Delivery({data}:{data:Workspace}) {
   return <>
     <Panel title="New delivery city" description="Set rates only after confirming the courier and delivery coverage. New cities are inactive by default.">
@@ -12,7 +12,4 @@ export function Delivery({data}:{data:Workspace}) {
     </Panel>
   </>;
 }
-export function Settings({data}:{data:Workspace}) {
-  return <><Panel title="Store configuration"><dl className="ow-facts"><div><dt>Market</dt><dd>Pakistan</dd></div><div><dt>Currency</dt><dd>PKR</dd></div><div><dt>Payment method</dt><dd>Cash on delivery</dd></div><div><dt>Active delivery cities</dt><dd>{num(data.delivery_cities)}</dd></div><div><dt>Owner session</dt><dd>15 minutes</dd></div></dl><p>Checkout activation is controlled by deployment configuration, independently of these preferences.</p></Panel>
-    <Panel title="Owner preferences" description="These settings are private and affect the owner workspace."><Form action="settings_save" section="settings"><Field name="threshold" label="Low-stock threshold (units)" type="number" min={0} step="1" value={num(data.threshold)}/><TextArea name="fulfillment_note" label="Internal fulfillment instructions" value={str(data.fulfillment_note)} maxLength={2000}/></Form></Panel></>;
-}
+export { Settings } from "./settings";

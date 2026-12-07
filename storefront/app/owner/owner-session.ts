@@ -8,20 +8,6 @@ export const refreshMaxAge = 24 * 60 * 60;
 const jwtShape = /^[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+$/;
 const requestTimeoutMs = 8000;
 
-type OwnerOrder = {
-  reference: string;
-  createdAt: string;
-  orderStatus: string;
-  paymentStatus: string;
-  totalMinor: number;
-  recipientName: string;
-  phone: string;
-  address: string;
-  city: string;
-  postalCode: string | null;
-};
-
-type OwnerOrders = { kind: "loaded"; orders: OwnerOrder[] } | { kind: "denied" | "unavailable" };
 export type OwnerSession = { kind: "signed-in"; token: string; refreshToken: string; expiresIn: number };
 type SignIn = OwnerSession | { kind: "denied" | "unavailable" };
 
@@ -49,7 +35,7 @@ export function accessSecondsRemaining(token: string | undefined): number {
   } catch { return 0; }
 }
 
-function parseSession(value: unknown): OwnerSession | null {
+export function parseSession(value: unknown): OwnerSession | null {
   const session = record(value);
   const token = session?.access_token, refreshToken = session?.refresh_token, expiresIn = session?.expires_in;
   if (!isToken(token) || !isRefreshToken(refreshToken) || typeof expiresIn !== "number" || !Number.isSafeInteger(expiresIn) || expiresIn < 1) return null;
@@ -72,7 +58,7 @@ export async function refreshOwner(refreshToken: string | undefined): Promise<Si
   } catch { return { kind: "unavailable" }; }
 }
 
-function supabaseOwnerRequest(path: string, payload?: object, token?: string) {
+export function supabaseOwnerRequest(path: string, payload?: object, token?: string, method: "GET"|"POST"|"PUT"|"DELETE"="POST") {
   const origin = getSupabaseOrigin();
   const apiKey = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
   if (!origin || !apiKey || !/^sb_publishable_[a-zA-Z0-9_-]+$/.test(apiKey)) return null;
@@ -80,67 +66,13 @@ function supabaseOwnerRequest(path: string, payload?: object, token?: string) {
   const headers = new Headers({ apikey: apiKey, "Content-Type": "application/json", Accept: "application/json" });
   if (token) headers.set("Authorization", `Bearer ${token}`);
   return fetch(new URL(path, origin), {
-    method: "POST",
+    method,
     headers,
     body: payload === undefined ? undefined : JSON.stringify(payload),
     cache: "no-store",
     redirect: "manual",
     signal: AbortSignal.timeout(requestTimeoutMs),
   });
-}
-
-function ownerOrder(value: unknown): OwnerOrder | null {
-  const order = record(value);
-  if (!order || typeof order.reference !== "string" || !/^DL-[0-9A-F]{16}$/.test(order.reference)
-    || typeof order.created_at !== "string" || Number.isNaN(Date.parse(order.created_at))
-    || typeof order.order_status !== "string" || typeof order.payment_status !== "string"
-    || typeof order.total_minor !== "number" || !Number.isSafeInteger(order.total_minor) || order.total_minor <= 0
-    || typeof order.recipient_name !== "string" || typeof order.phone !== "string"
-    || typeof order.address_line !== "string" || typeof order.city_name !== "string"
-    || (order.postal_code !== null && typeof order.postal_code !== "string")) return null;
-
-  return {
-    reference: order.reference,
-    createdAt: order.created_at,
-    orderStatus: order.order_status,
-    paymentStatus: order.payment_status,
-    totalMinor: order.total_minor,
-    recipientName: order.recipient_name,
-    phone: order.phone,
-    address: order.address_line,
-    city: order.city_name,
-    postalCode: order.postal_code,
-  };
-}
-
-export async function getOwnerOrders(token: string | undefined): Promise<OwnerOrders> {
-  if (!isToken(token)) return { kind: "denied" };
-
-  try {
-    const response = await supabaseOwnerRequest("/rest/v1/rpc/list_owner_orders", {}, token);
-    if (!response) return { kind: "unavailable" };
-    if (response.status === 401 || response.status === 403) {
-      await response.body?.cancel();
-      return { kind: "denied" };
-    }
-    if (!response.ok) {
-      await response.body?.cancel();
-      return { kind: "unavailable" };
-    }
-
-    const result: unknown = await response.json();
-    if (!Array.isArray(result) || result.length > 20) return { kind: "unavailable" };
-
-    const orders: OwnerOrder[] = [];
-    for (const row of result) {
-      const order = ownerOrder(row);
-      if (!order) return { kind: "unavailable" };
-      orders.push(order);
-    }
-    return { kind: "loaded", orders };
-  } catch {
-    return { kind: "unavailable" };
-  }
 }
 
 export async function signInOwner(email: string, password: string): Promise<SignIn> {
@@ -154,7 +86,7 @@ export async function signInOwner(email: string, password: string): Promise<Sign
 
     const session = parseSession(await response.json());
     if (!session) return { kind: "unavailable" };
-    const result = await getOwnerOrders(session.token);
+    const result = await ownerAuthState(session.token);
     if (result.kind !== "loaded") {
       await signOutOwner(session.token);
       return { kind: result.kind };
@@ -174,4 +106,18 @@ export async function signOutOwner(token: string | undefined) {
   } catch {
     // Clear the app cookie even when the provider cannot be reached.
   }
+}
+
+
+export async function ownerAuthState(token:string|undefined):Promise<{kind:"loaded";userId:string;needsMfa:boolean}|{kind:"denied"|"unavailable"}>{
+  if(!isToken(token))return {kind:"denied"};
+  try{
+    const r=await supabaseOwnerRequest("/rest/v1/rpc/owner_auth_state",{},token);
+    if(!r)return {kind:"unavailable"};
+    if(!r.ok){await r.body?.cancel();return {kind:r.status===401||r.status===403?"denied":"unavailable"};}
+    const value=record(await r.json());
+    if(value?.member!==true)return {kind:"denied"};
+    if(typeof value.user_id!=="string"||typeof value.needs_mfa!=="boolean")return {kind:"unavailable"};
+    return {kind:"loaded",userId:value.user_id,needsMfa:value.needs_mfa};
+  }catch{return {kind:"unavailable"};}
 }

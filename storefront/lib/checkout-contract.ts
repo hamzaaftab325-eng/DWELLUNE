@@ -21,6 +21,7 @@ export type CheckoutQuote = {
   currency: "PKR";
   items: CheckoutQuoteItem[];
   subtotalMinor: number;
+  inclusiveTaxMinor: number | null;
   merchandiseDiscountMinor: number;
   shippingDiscountMinor: number;
   promotionLabel: string | null;

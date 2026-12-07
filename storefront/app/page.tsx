@@ -2,7 +2,7 @@ import { isCheckoutEnabled } from "@/lib/checkout-config";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ProductCard } from "@/components/storefront/product-card";
-import { StorefrontShell } from "@/components/storefront/storefront-shell";
+import { StorefrontShell } from "@/components/storefront/storefront-shell-server";
 import { ActionLink, Container } from "@/components/ui/ui";
 import { getCatalogListing } from "@/lib/catalog";
 import { categories } from "@/lib/storefront-categories";

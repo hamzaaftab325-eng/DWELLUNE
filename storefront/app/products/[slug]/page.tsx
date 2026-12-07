@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { StorefrontShell } from "@/components/storefront/storefront-shell";
+import { StorefrontShell } from "@/components/storefront/storefront-shell-server";
 import { ActionLink, Container } from "@/components/ui/ui";
 import { getCatalogPageProduct, type CatalogProduct } from "@/lib/catalog";
 import { isCheckoutEnabled } from "@/lib/checkout-config";
+import { publicSettings } from "@/lib/public-settings";
 import { getStorefrontCategory } from "@/lib/storefront-categories";
 import { getStorefrontUrl, isStorefrontIndexable } from "@/lib/storefront-seo";
 import { ProductGallery, ProductOptions } from "./product-controls";
@@ -121,7 +122,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
             </div>
 
             <div className={styles.summary}>
-              <ProductOptions key={product.slug} variants={product.variants} orderingEnabled={isCheckoutEnabled()} />
+              <ProductOptions key={product.slug} variants={product.variants} orderingEnabled={isCheckoutEnabled()&&(await publicSettings())?.ordering_allowed===true} />
               <p className={styles.description}>{product.description}</p>
               {specifications.length > 0 && (
                 <section className={styles.specifications} aria-labelledby="product-specifications">

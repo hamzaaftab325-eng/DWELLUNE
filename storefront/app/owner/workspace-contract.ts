@@ -20,6 +20,17 @@ export type Workspace = {
   pending?: number;
   customers?: number;
   delivery_cities?: number;
+  checkout_enabled?: boolean;
+  revision?: number;
+  profile?: Row;
+  published_profile?: Row;
+  published_policies?: Row;
+  commerce_settings?: Row;
+  order_settings?: Row;
+  notification_settings?: Row;
+  notification_summary?: Row;
+  policies?: Row;
+  settings_events?: Row[];
   registered_total?: number;
   threshold?: number;
   fulfillment_note?: string;

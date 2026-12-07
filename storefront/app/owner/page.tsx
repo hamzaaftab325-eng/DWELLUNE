@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
+import {redirect} from "next/navigation";
 import { Alert, Button, Container, EmptyState, Input, Stack } from "@/components/ui/ui";
 import { OwnerWorkspace } from "@/components/dashboard/workspace";
 import { getProductStudio } from "./product-studio-server";
 import { getWorkspace } from "./workspace-server";
 import { getOrderDetail } from "./order-detail-server";
 import { getSection, filterFor, sortFor, type WorkspaceQuery } from "./workspace-contract";
-import { sessionCookie } from "./owner-session";
+import { sessionCookie, ownerAuthState } from "./owner-session";
 import "./owner.css";
 import "./workspace.css";
 import "./dashboard.css";
@@ -15,6 +16,7 @@ import "./product-studio.css";
 import "./admin-registers.css";
 import "./admin-motion.css";
 import "./analytics.css";
+import "./settings.css";
 import {reportParams} from "./analytics-contract";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +39,7 @@ function LoginForm({ notice }: { notice?: string }) {
         {error && <Alert tone="error" announce>{error}</Alert>}
         <Input id="owner-email" name="email" type="email" label="Email address" autoComplete="username" maxLength={254} required />
         <Input id="owner-password" name="password" type="password" label="Password" autoComplete="current-password" maxLength={256} required />
-        <div><Button type="submit">Sign in</Button></div>
+        <div><Button type="submit">Sign in</Button></div><Link href="/owner/recovery">Forgot password?</Link>
       </Stack>
     </form>
   );
@@ -56,6 +58,7 @@ type PageProps = { searchParams: Promise<Record<string,string|string[]|undefined
 export default async function OwnerPage({searchParams}:PageProps) {
   const [query,jar]=await Promise.all([searchParams,cookies()]);
   const token=jar.get(sessionCookie)?.value;
+  if(token){const auth=await ownerAuthState(token);if(auth.kind==="loaded"&&auth.needsMfa)redirect("/owner/account");}
   const section=getSection(query.section);
   const requested=Number(query.days);
   const offset=Number(query.offset);

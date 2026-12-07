@@ -1,5 +1,6 @@
 import "server-only";
 import { isCheckoutEnabled } from "./checkout-config";
+import { publicSettings } from "./public-settings";
 import {
   isCartSku,
   MAX_CART_ITEMS,
@@ -119,6 +120,7 @@ const providerErrors: Readonly<Record<string, CheckoutError["code"]>> = {
   DW004: "TOTAL_CHANGED",
   DW005: "REQUEST_CONFLICT",
   DW006: "PROMOTION_UNAVAILABLE",
+  DW007: "CHECKOUT_DISABLED",
 };
 
 async function supabaseRequest(path: string, key: string, payload?: object) {
@@ -167,6 +169,7 @@ function parseQuote(body: unknown, requestedItems: CheckoutCartItem[], withCity:
     || !Array.isArray(data.items) || data.items.length !== requestedItems.length
     || !amount(data.merchandise_discount_minor)||data.merchandise_discount_minor>=data.subtotal_minor
     || !amount(data.shipping_discount_minor)
+    || (data.inclusive_tax_minor!==null&&(!amount(data.inclusive_tax_minor)||data.inclusive_tax_minor>data.subtotal_minor-data.merchandise_discount_minor))
     || (data.promotion_label!==null&&(typeof data.promotion_label!=="string"||!data.promotion_label.trim()||data.promotion_label.length>100))
     || ((data.merchandise_discount_minor+data.shipping_discount_minor>0)!==(data.promotion_label!==null))
     || typeof data.quote_token!=="string"||! /^(?:[a-f0-9]{64})$/.test(data.quote_token)) return null;
@@ -207,6 +210,7 @@ function parseQuote(body: unknown, requestedItems: CheckoutCartItem[], withCity:
     currency: "PKR",
     items,
     subtotalMinor: data.subtotal_minor,
+    inclusiveTaxMinor: amount(data.inclusive_tax_minor)?data.inclusive_tax_minor:null,
     merchandiseDiscountMinor:data.merchandise_discount_minor,shippingDiscountMinor:data.shipping_discount_minor,promotionLabel:data.promotion_label,quoteToken:data.quote_token,
     deliveryMinor: withCity && amount(data.delivery_minor) ? data.delivery_minor : null,
     totalMinor: withCity && amount(data.total_minor) ? data.total_minor : null,
@@ -214,7 +218,7 @@ function parseQuote(body: unknown, requestedItems: CheckoutCartItem[], withCity:
 }
 
 export async function listDeliveryCities() {
-  if (!isCheckoutEnabled()) return error("CHECKOUT_DISABLED");
+  if (!isCheckoutEnabled() || (await publicSettings())?.ordering_allowed!==true) return error("CHECKOUT_DISABLED");
   const key = process.env.SUPABASE_PUBLISHABLE_KEY?.trim() ?? "";
   if (!/^sb_publishable_[a-zA-Z0-9_-]+$/.test(key)) return error("SERVICE_UNAVAILABLE");
 
@@ -265,6 +269,8 @@ export async function placeCodOrder(request: Request) {
   const address = text(body.address, 5, 300);
   const phone = text(body.phone, 10, 30);
   const code=promotionCode(body.code);
+  const email=body.email===undefined||body.email===""?null:text(body.email,3,254);
+  if(body.email!==undefined&&body.email!==""&&(!email||!/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(email)))return error("VALIDATION");
   const hasPostal = body.postalCode !== undefined && body.postalCode !== "";
   const postal = hasPostal ? text(body.postalCode, 5, 5) : null;
   if (!items || !name || !address || !phone || !citySlug(body.citySlug)
@@ -272,7 +278,7 @@ export async function placeCodOrder(request: Request) {
     || typeof body.requestId !== "string" || !uuidV4.test(body.requestId)
     || !amount(body.expectedTotalMinor) || body.expectedTotalMinor === 0||code===null||typeof body.quoteToken!=="string"||! /^[a-f0-9]{64}$/.test(body.quoteToken)) return error("VALIDATION");
 
-  const result = await supabaseRequest("/rest/v1/rpc/place_promoted_cod_order", secretKey(), {
+  const result = await supabaseRequest("/rest/v1/rpc/place_settings_cod_order", secretKey(), {
     p_items: items,
     p_city_slug: body.citySlug,
     p_recipient_name: name,
@@ -281,7 +287,7 @@ export async function placeCodOrder(request: Request) {
     p_postal_code: postal,
     p_request_id: body.requestId,
     p_expected_total_minor: body.expectedTotalMinor,
-    p_code:code,p_quote_token:body.quoteToken,
+    p_code:code,p_quote_token:body.quoteToken,p_email:email,
   });
   if (result instanceof Response) return result;
 

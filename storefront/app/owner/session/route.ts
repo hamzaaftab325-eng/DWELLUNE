@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
       if (refreshed.kind === "signed-in") token = refreshed.token;
     }
     await signOutOwner(token);
-    return ownerRedirect(request);
+    const response=ownerRedirect(request);response.cookies.set("dwellune-recovery-proof","",{path:"/owner",maxAge:0});return response;
   }
 
   const email = params?.get("email")?.trim();

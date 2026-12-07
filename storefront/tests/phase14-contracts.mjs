@@ -1,0 +1,88 @@
+import assert from "node:assert/strict";
+import {mkdtemp,readFile,writeFile,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {pathToFileURL, URL, URLSearchParams} from "node:url";
+import console from "node:console";
+import process from "node:process";
+import {Buffer} from "node:buffer";
+import ts from "typescript";
+const temp=await mkdtemp(join(tmpdir(),"dwellune-phase14-"));
+let checks=0;
+const check=(condition,label)=>{assert.ok(condition,label);console.log("PASS "+label);checks++;};
+try{
+  for(const [source,name] of [["app/owner/settings-contract.ts","settings-contract"],["lib/notification-template.ts","notification-template"],["lib/notification-provider.ts","notification-provider"],["app/owner/recovery-server.ts","recovery-server"]]){
+    const code=(await readFile(new URL("../"+source,import.meta.url),"utf8")).replace('import "server-only";','').replace('"./notification-template"','"./notification-template.mjs"').replace('"nodemailer"',JSON.stringify(import.meta.resolve("nodemailer")));
+    const compiled=ts.transpileModule(code,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}});
+    await writeFile(join(temp,name+".mjs"),compiled.outputText);
+  }
+  const load=name=>import(pathToFileURL(join(temp,name+".mjs")).href);
+  const {settingsPayload}=await load("settings-contract"),{sendNotification}=await load("notification-provider"),{notificationTemplate,sampleNotificationSummary,validOrderSummary,eventLabels}=await load("notification-template");
+  const parse=(group,fields,revision="0")=>settingsPayload(new URLSearchParams({group,revision,...fields}));
+  const commerce={checkout_allowed:"true",cod_allowed:"true",maintenance_mode:"false",free_shipping_minor:"2000"};
+  check(parse("commerce",commerce).p_values.free_shipping_minor===200000,"PKR threshold converts to integer minor units");
+  check(parse("commerce",{...commerce,free_shipping_minor:""}).p_values.free_shipping_minor===null,"blank threshold disabled");
+  check(parse("commerce",{...commerce,free_shipping_minor:"1.5"})===null,"fractional threshold rejected");
+  check(parse("commerce",{...commerce,cod_allowed:"yes"})===null,"invalid boolean rejected");
+  check(parse("commerce",{...commerce,extra:"x"})===null,"unknown field rejected");
+  const dup=new URLSearchParams({group:"commerce",revision:"0",...commerce});dup.append("cod_allowed","false");
+  check(settingsPayload(dup)===null,"duplicate field rejected");
+  check(parse("commerce",commerce,"2147483648")===null,"revision overflow rejected");
+  check(parse("publish_policy",{policy:"privacy"}).p_values.policy==="privacy","explicit policy publication");
+  check(parse("publish_policy",{policy:"arbitrary"})===null,"unknown policy rejected");
+  check(parse("privacy",{body:"x".repeat(8001)})===null,"policy length enforced");
+  const order={auto_confirm_orders:"false",cancel_confirmed_orders:"true",returns_allowed:"true",return_window_days:"14",inclusive_tax_bps:"10.25"};
+  check(parse("order_rules",order).p_values.inclusive_tax_bps===1025,"approved tax converts to basis points");
+  check(parse("order_rules",{...order,inclusive_tax_bps:""}).p_values.inclusive_tax_bps===null,"no tax invented");
+  check(parse("order_rules",{...order,return_window_days:"366"})===null,"return window bound");
+  check(parse("order_rules",{...order,inclusive_tax_bps:"100.01"})===null,"tax bound");
+  const notify={placed:"true",confirmed:"false",shipped:"false",delivered:"false",cancelled:"false",sender_name:"Dwellune",sender_email:"sender@example.invalid",reply_to:"",email_footer:"Support"};
+  check(parse("notifications",notify).p_values.events.placed===true,"event preferences");
+  check(parse("notifications",{...notify,sender_email:"a@b"})===null,"malformed sender");
+  check(parse("notifications",{...notify,sender_name:"Fake\\nHeader"})!==null,"literal backslash is not a header break");
+  check(parse("notifications",{...notify,sender_name:"Fake\nHeader"})===null,"header injection rejected");
+  check(parse("test_email",{event:"placed"}).p_values.event==="placed","designated test event");
+  check(parse("test_email",{event:"placed",recipient:"real@example.invalid"})===null,"arbitrary test recipient rejected");
+  const config={user:"qa.sender@gmail.com",password:"fixtureonlyvalue",recipient:"inbox@example.invalid"};
+  const mail={id:"test-unique",event:"placed",recipient:config.recipient,sender_name:"Dwellune",sender_email:config.user,reply_to:"",footer:"Fixture",order_reference:"TEST-ONLY",total_minor:125000};
+  const inbox=[];let transportCalls=0;
+  const sink={sendMail:async message=>{transportCalls++;inbox.push(message);return {accepted:[config.recipient],rejected:[]};}};
+  const first=await sendNotification(mail,config,sink);
+  check(typeof first.accepted==="string"&&first.accepted.length===64,"SMTP acceptance recorded");
+  const {notificationMessageId,smtpConfig}=await load("notification-provider");
+  check(inbox[0].messageId==="<"+notificationMessageId(mail.id)+"@dwellune.notifications>","deterministic Message-ID; not provider deduplication");
+  check(inbox[0].to===config.recipient,"designated test recipient only");
+  check(inbox[0].text.includes("TEST-ONLY")&&inbox[0].subject.includes("Order received"),"actual branded template payload");
+  const fail=(error)=>({sendMail:async()=>{throw error;}});
+  check((await sendNotification(mail,config,fail({responseCode:451,command:"DATA"}))).retry,"explicit temporary SMTP rejection retry");
+  check((await sendNotification(mail,config,fail({code:"ETIMEDOUT",command:"CONN"}))).retry,"definite pre-DATA connection failure retry");
+  check(!(await sendNotification(mail,config,fail({responseCode:550,command:"RCPT TO"}))).retry,"permanent SMTP rejection terminal");
+  check((await sendNotification({...mail,recipient:"wrong@example.invalid"},config,sink)).accepted===null&&transportCalls===1,"arbitrary recipient never sent");
+  check(!(await sendNotification(mail,config,fail({code:"ETIMEDOUT",command:"DATA"}))).retry,"uncertain SMTP DATA acceptance never retried");
+  check((await sendNotification({...mail,sender_email:"wrong@gmail.com"},config,sink)).accepted===null&&transportCalls===1,"sender mismatch rejected");
+  const qa={DWELLUNE_EMAIL_MODE:"qa",SUPABASE_URL:"http://127.0.0.1:54329",DWELLUNE_QA_SUPABASE_ORIGIN:"http://127.0.0.1:54329",DWELLUNE_GMAIL_USER:config.user,DWELLUNE_GMAIL_APP_PASSWORD:"a".repeat(16),DWELLUNE_EMAIL_TEST_TO:config.recipient};
+  check(smtpConfig(qa)!==null,"isolated QA config accepted");
+  check(smtpConfig({...qa,VERCEL_ENV:"production"})===null,"production deployment cannot send Gmail");
+  check(smtpConfig({...qa,SUPABASE_URL:"https://ozszcecoqftlvdkatane.supabase.co",DWELLUNE_QA_SUPABASE_ORIGIN:"https://ozszcecoqftlvdkatane.supabase.co"})===null,"production Supabase cannot send Gmail");
+  check(smtpConfig({...qa,DWELLUNE_EMAIL_TEST_TO:""})===null,"missing test inbox fails closed");
+  check(notificationTemplate("cancelled","TEST-ONLY",125000,"","Dwellune").subject.includes("Order cancelled"),"cancellation template");
+  for(const event of Object.keys(eventLabels)){
+    const template=notificationTemplate(event,"TEST-ONLY",125000,"QA sample","Dwellune",sampleNotificationSummary);
+    check(template.subject.includes(eventLabels[event])&&template.html.includes("Linen Table Lamp")&&template.text.includes("1,250.00")&&template.text.includes("Delivery address"),"branded "+event+" multipart content");
+  }
+  check(!validOrderSummary(sampleNotificationSummary,125001),"reject mismatched order summary");
+  const escaped=notificationTemplate("confirmed","<tag>",125000,"<script>test</script>","Dwellune",sampleNotificationSummary);
+  check(escaped.html.includes("&lt;script&gt;")&&!escaped.html.includes("<script>"),"HTML output escaped");
+  check((await sendNotification({...mail,order_summary:sampleNotificationSummary,total_minor:125001},config,sink)).accepted===null&&transportCalls===1,"mismatched summary never sent");
+
+  const {makeRecoveryProof,validRecoveryProof}=await load("recovery-server");
+  process.env.DWELLUNE_RECOVERY_SECRET="isolated-test-secret-not-production-123456";
+  const uid="c1400000-0000-4000-8000-000000000001",session_id="c1400000-0000-4000-8000-000000000002";
+  const token="a."+Buffer.from(JSON.stringify({session_id})).toString("base64url")+".b";
+  const proof=makeRecoveryProof(token,uid);
+  check(validRecoveryProof(proof,token,uid),"recovery proof bound to session");
+  check(!validRecoveryProof(proof+"x",token,uid),"tampered proof denied");
+  check(!validRecoveryProof(proof,token,"other"),"cross-user proof denied");
+  check(!validRecoveryProof(proof,"a."+Buffer.from(JSON.stringify({session_id:"c1400000-0000-4000-8000-000000000003"})).toString("base64url")+".b",uid),"cross-session proof denied");
+  console.log("TOTAL "+checks);
+}finally{await rm(temp,{recursive:true,force:true});}
