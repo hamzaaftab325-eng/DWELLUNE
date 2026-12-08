@@ -55,7 +55,7 @@ try{
   check(inbox[0].text.includes("TEST-ONLY")&&inbox[0].subject.includes("Order received"),"actual branded template payload");
   const fail=(error)=>({sendMail:async()=>{throw error;}});
   check((await sendNotification(mail,config,fail({responseCode:451,command:"DATA"}))).retry,"explicit temporary SMTP rejection retry");
-  check((await sendNotification(mail,config,fail({code:"ETIMEDOUT",command:"CONN"}))).retry,"definite pre-DATA connection failure retry");
+  check(!(await sendNotification(mail,config,fail({code:"ETIMEDOUT",command:"CONN"}))).retry,"ambiguous connection failure never retried even when labeled CONN");
   check(!(await sendNotification(mail,config,fail({responseCode:550,command:"RCPT TO"}))).retry,"permanent SMTP rejection terminal");
   check((await sendNotification({...mail,recipient:"wrong@example.invalid"},config,sink)).accepted===null&&transportCalls===1,"arbitrary recipient never sent");
   check(!(await sendNotification(mail,config,fail({code:"ETIMEDOUT",command:"DATA"}))).retry,"uncertain SMTP DATA acceptance never retried");

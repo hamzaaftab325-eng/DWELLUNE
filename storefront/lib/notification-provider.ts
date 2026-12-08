@@ -44,11 +44,10 @@ export async function sendNotification(mail:MailInput,config:SmtpConfig,transpor
     return Array.isArray(result.accepted)&&result.accepted.some(x=>String(x).toLowerCase()===config.recipient.toLowerCase())?{accepted:id,retry:false}:{accepted:null,retry:false};
   }catch(error){
     const e=error&&typeof error==="object"?error as {responseCode?:number;command?:string;code?:string}:{};
-    // SMTP does not support a provider idempotency key. Retry only definite rejection,
-    // or a connection failure before DATA. Unknown acceptance must be reviewed manually.
+    // Nodemailer may label a lost connection CONN even after DATA was transmitted.
+    // Only an explicit temporary SMTP rejection proves nonacceptance. Ambiguous
+    // socket/timeout failures are terminal until an operator verifies delivery.
     const rejected=typeof e.responseCode==="number"&&e.responseCode>=400&&e.responseCode<500;
-    const beforeData=typeof e.command==="string"&&/^(CONN|EHLO|HELO|STARTTLS|AUTH(?:\s.*)?|MAIL FROM|RCPT TO)$/i.test(e.command);
-    const safeConnectionFailure=beforeData&&["ECONNECTION","ETIMEDOUT","ESOCKET","EDNS"].includes(e.code||"");
-    return {accepted:null,retry:rejected||safeConnectionFailure};
+    return {accepted:null,retry:rejected};
   }finally{if(!transport)(smtp as ReturnType<typeof gmailTransport>).close();}
 }

@@ -7,7 +7,7 @@ import { OwnerWorkspace } from "@/components/dashboard/workspace";
 import { getProductStudio } from "./product-studio-server";
 import { getWorkspace } from "./workspace-server";
 import { getOrderDetail } from "./order-detail-server";
-import { getSection, filterFor, sortFor, type WorkspaceQuery } from "./workspace-contract";
+import { getSection, filterFor, sortFor, canonicalWorkspaceOffset, type WorkspaceQuery } from "./workspace-contract";
 import { sessionCookie, ownerAuthState } from "./owner-session";
 import "./owner.css";
 import "./workspace.css";
@@ -18,6 +18,7 @@ import "./admin-motion.css";
 import "./analytics.css";
 import "./settings.css";
 import {reportParams} from "./analytics-contract";
+import {workspaceHref} from "@/components/dashboard/register-controls";
 
 export const dynamic = "force-dynamic";
 
@@ -63,13 +64,22 @@ export default async function OwnerPage({searchParams}:PageProps) {
   const requested=Number(query.days);
   const offset=Number(query.offset);
   const params:WorkspaceQuery={section,tab:section==="inventory"&&query.tab==="movements"?"movements":section==="orders"&&query.tab==="reconciliation"?"reconciliation":undefined,days:[7,30,90].includes(requested)?requested:30,
-    offset:Number.isSafeInteger(offset)&&offset>=0&&offset<=1000000?offset:0,
+    offset:canonicalWorkspaceOffset(offset),
     query:typeof query.q==="string"?query.q.trim().slice(0,100):"",
     filter:filterFor(section,query.filter),sort:sortFor(query.sort)};
   if(section==="analytics"||section==="overview")params.report=reportParams(query,section==="overview"?params.days:undefined);
   const productView=section==="products"&&typeof query.product==="string"?query.product:undefined;
   const orderView=section==="orders"&&typeof query.order==="string"?query.order:undefined;
   const result=orderView!==undefined?await getOrderDetail(token,orderView):section==="products"?await getProductStudio(token,params,productView==="new"?undefined:productView):await getWorkspace(token,params);
+  // Filters, archiving and stale bookmarks can leave the requested page past
+  // the end of the register. Redirect once to a valid page, preserving filters.
+  if(result.kind==="loaded"&&productView===undefined&&orderView===undefined&&!params.tab&&"total" in result.data&&typeof result.data.total==="number"){
+    const validOffset=canonicalWorkspaceOffset(params.offset,result.data.total);
+    if(validOffset!==params.offset||(query.offset!==undefined&&String(validOffset)!==query.offset)){
+      const href=workspaceHref(params,{offset:validOffset});
+      redirect(typeof query.result==="string"?href+"&result="+encodeURIComponent(query.result):href);
+    }
+  }
   return <>
     {result.kind!=="loaded"&&<header className="owner-orders-header"><Container className="owner-orders-bar"><Link className="owner-orders-brand" href="/">Dwellune</Link>{token&&<SignOutForm/>}</Container></header>}
     <main id="main" tabIndex={-1}>

@@ -38,24 +38,26 @@ export async function ownerRpc(token: string | undefined, rpc: RpcName, payload:
 }
 export async function getWorkspace(token: string | undefined, params: WorkspaceQuery) {
   if(params.section==="analytics"&&params.report){const r=await ownerRpc(token,"owner_analytics_report",{p_start:params.report.start,p_end:params.report.end,p_grain:params.report.grain});if(r.kind!=="loaded")return r;if(!r.data||typeof r.data!=="object"||Array.isArray(r.data))return {kind:"unavailable"} as const;return {kind:"loaded",data:{analytics:r.data as Record<string,unknown>}} as const;}
-  const result = params.section==="settings" ? await ownerRpc(token,"owner_settings_read",{}) : params.section==="discounts" ? await ownerRpc(token,"owner_promotion_directory",{p_query:params.query,p_filter:params.filter,p_sort:params.sort,p_offset:params.offset}) : params.section==="customers" ? await ownerRpc(token,"owner_customer_directory",{p_query:params.query,p_filter:params.filter,p_sort:params.sort,p_offset:params.offset}) : params.section==="inventory" ? await ownerRpc(token,"owner_inventory_read",{p_query:params.query,p_filter:params.filter,p_sort:params.sort,p_offset:params.offset}) : await ownerRpc(token, "owner_workspace", {
+  const primary = params.section==="settings" ? ownerRpc(token,"owner_settings_read",{}) : params.section==="discounts" ? ownerRpc(token,"owner_promotion_directory",{p_query:params.query,p_filter:params.filter,p_sort:params.sort,p_offset:params.offset}) : params.section==="customers" ? ownerRpc(token,"owner_customer_directory",{p_query:params.query,p_filter:params.filter,p_sort:params.sort,p_offset:params.offset}) : params.section==="inventory" ? ownerRpc(token,"owner_inventory_read",{p_query:params.query,p_filter:params.filter,p_sort:params.sort,p_offset:params.offset}) : ownerRpc(token, "owner_workspace", {
     p_section: params.section, p_days: params.days, p_offset: params.offset,
     p_query: params.query, p_filter: params.filter, p_sort: params.sort,
   });
+  // These independent, owner-authorized summaries need not wait for the main
+  // register response. Reconciliation is only requested on its own tab.
+  const supplement=params.section==="settings"?ownerRpc(token,"owner_notification_summary",{}):
+    params.section==="overview"&&params.report?ownerRpc(token,"owner_analytics_report",{p_start:params.report.start,p_end:params.report.end,p_grain:"day"}):
+    params.section==="orders"&&params.tab==="reconciliation"?ownerRpc(token,"owner_order_reconciliation",{p_days:params.days}):Promise.resolve(null);
+  const [result,extra]=await Promise.all([primary,supplement]);
   if (result.kind !== "loaded") return result;
   if (!result.data || typeof result.data !== "object" || Array.isArray(result.data)) return {kind:"unavailable"} as const;
   const data=result.data as Workspace;
   if(params.section==="settings"){
     data.checkout_enabled=isCheckoutEnabled();
-    const queue=await ownerRpc(token,"owner_notification_summary",{});
-    if(queue.kind==="loaded"&&queue.data&&typeof queue.data==="object"&&!Array.isArray(queue.data))data.notification_summary=queue.data as Record<string,unknown>;
+    if(extra?.kind==="loaded"&&extra.data&&typeof extra.data==="object"&&!Array.isArray(extra.data))data.notification_summary=extra.data as Record<string,unknown>;
   }
   if(params.section==="discounts"){data.promotion_products=Array.isArray(data.products)?data.products:[];delete data.products;}
-  if(params.section==="overview"&&params.report){const r=await ownerRpc(token,"owner_analytics_report",{p_start:params.report.start,p_end:params.report.end,p_grain:"day"});if(r.kind==="loaded"&&r.data&&typeof r.data==="object"&&!Array.isArray(r.data))data.analytics=r.data as Record<string,unknown>;}
-  if(params.section==="orders"){
-    const report=await ownerRpc(token,"owner_order_reconciliation",{p_days:params.days});
-    if(report.kind==="loaded"&&report.data&&typeof report.data==="object"&&!Array.isArray(report.data)) data.reconciliation=report.data as Record<string,unknown>;
-  }
+  if(params.section==="overview"&&extra?.kind==="loaded"&&extra.data&&typeof extra.data==="object"&&!Array.isArray(extra.data))data.analytics=extra.data as Record<string,unknown>;
+  if(params.section==="orders"&&params.tab==="reconciliation"&&extra?.kind==="loaded"&&extra.data&&typeof extra.data==="object"&&!Array.isArray(extra.data))data.reconciliation=extra.data as Record<string,unknown>;
   return {kind:"loaded",data} as const;
 }
 export async function checkOwner(token: string | undefined) {

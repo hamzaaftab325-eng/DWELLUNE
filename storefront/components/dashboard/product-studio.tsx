@@ -32,11 +32,12 @@ function Card({title,description,children,className="",id}:{title:string;descrip
  return <section id={id} className={"ow-panel ps-card "+className}><header className="ps-card-heading"><h2>{title}</h2>{description&&<p>{description}</p>}</header>{children}</section>;
 }
 function Thumb({media,large=false}:{media?:Row;large?:boolean}){
- const [failed,setFailed]=useState(false);
+ const [failedPath,setFailedPath]=useState("");
  const path=str(media?.path);
+ const failed=Boolean(path)&&failedPath===path;
  // The owner media route serves validated, bounded image bytes; Next Image adds inline styles.
  // eslint-disable-next-line @next/next/no-img-element
- return path&&!failed?<img className={large?"ps-image ps-image-large":"ps-image"} src={"/owner/media/"+path} alt={str(media?.alt_text)} width={large?400:64} height={large?400:64} loading="lazy" decoding="async" onError={()=>setFailed(true)}/>:<div className={large?"ps-image ps-image-large ps-placeholder":"ps-image ps-placeholder"} role="img" aria-label={failed?"Image unavailable":"No image"}><DashboardIcon name="products"/>{large&&<small>{failed?"Image unavailable":"No image"}</small>}</div>;
+ return path&&failedPath!==path?<img className={large?"ps-image ps-image-large":"ps-image"} src={"/owner/media/"+path} alt={str(media?.alt_text)} width={large?400:64} height={large?400:64} loading="lazy" decoding="async" ref={node=>{if(node?.complete&&node.naturalWidth===0)setFailedPath(path);}} onError={()=>setFailedPath(path)}/>:<div className={large?"ps-image ps-image-large ps-placeholder":"ps-image ps-placeholder"} role="img" aria-label={failed?"Image unavailable":"No image"}><DashboardIcon name="products"/>{large&&<small>{failed?"Image unavailable":"No image"}</small>}</div>;
 }
 function listHref(params:WorkspaceQuery,filter=params.filter,offset=0){
  const q=new URLSearchParams({section:"products"});

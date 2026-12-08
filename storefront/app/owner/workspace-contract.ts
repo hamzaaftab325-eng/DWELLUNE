@@ -74,3 +74,10 @@ export type WorkspaceQuery = {
   filter: string;
   sort: string;
 };
+
+// Registers share the database's fixed 50-record page size.
+export const workspacePageSize = 50;
+export function canonicalWorkspaceOffset(offset:number,total?:number){
+  const requested=Number.isSafeInteger(offset)&&offset>=0&&offset<=1000000?Math.floor(offset/workspacePageSize)*workspacePageSize:0;
+  return typeof total==="number"&&Number.isSafeInteger(total)&&total>=0?Math.min(requested,Math.floor(Math.max(0,total-1)/workspacePageSize)*workspacePageSize):requested;
+}

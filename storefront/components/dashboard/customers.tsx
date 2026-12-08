@@ -9,19 +9,19 @@ const date=new Intl.DateTimeFormat("en-PK",{dateStyle:"medium",timeZone:"Asia/Ka
 function dateLabel(value:unknown){const d=new Date(str(value));return Number.isNaN(d.getTime())?"—":date.format(d);}
 function money(value:unknown){const s=str(value);if(!/^-?\d+$/.test(s))return "—";const n=Number(s);if(Number.isSafeInteger(n))return formatPkr(n);const v=BigInt(s),a=v<BigInt(0)?-v:v;return "PKR "+(v<BigInt(0)?"−":"")+(a/BigInt(100)).toLocaleString("en-PK")+"."+String(a%BigInt(100)).padStart(2,"0");}
 function CustomerRow({customer:c}:{customer:Row}){
- const email=str(c.email),phone=str(c.phone),name=str(c.name),history=rows(c.history);
+ const email=str(c.email),orderEmail=str(c.order_email),phone=str(c.phone),name=str(c.name),history=rows(c.history);
  return <tr role="row">
   <th scope="row" role="rowheader"><span className="ar-identity"><strong>{name}</strong><small>{phone}</small></span></th>
-  <td role="cell" data-label="Email">{email||"Not provided"}</td>
+  <td role="cell" data-label="Email">{email||orderEmail||"Not provided"}{orderEmail&&!email&&<small className="crm-date">Latest order</small>}</td>
   <td role="cell" data-label="Orders">{num(c.orders)}</td>
   <td role="cell" data-label="Latest order"><Status value={str(c.latest_status)}/><small className="crm-date">{dateLabel(c.last_order)}</small>{num(c.open_orders)>0&&<small className="crm-date">{num(c.open_orders)} open{num(c.unprocessed)>0?" · "+num(c.unprocessed)+" awaiting confirmation":""}</small>}</td>
   <td role="cell" data-label="Net spending">{money(c.net_minor)}</td>
   <td role="cell" className="ar-mobile-action"><ActionDialog label={"View "+name} title={name} description={phone} drawer>
    <dl className="ow-facts"><div><dt>Orders</dt><dd>{num(c.orders)}</dd></div><div><dt>Open orders</dt><dd>{num(c.open_orders)}</dd></div><div><dt>Net collected</dt><dd>{money(c.net_minor)}</dd></div></dl>
-   <section className="crm-detail"><h3>Contact & delivery</h3><p>{str(c.address_line)}, {str(c.city_name)} {str(c.postal_code)}</p>
+   <section className="crm-detail"><h3>Contact & delivery</h3><p>{str(c.address_line)}, {str(c.city_name)} {str(c.postal_code)}</p><p className="crm-date">Latest order email: {orderEmail||"Not provided"}</p>
    <form className="ow-form" method="post" action="/owner/customer-action">
     <Hidden name="phone" value={phone}/><Hidden name="revision" value={String(num(c.revision))}/>
-    <label className="ow-field ow-wide"><span>Email (optional)</span><input type="email" name="email" defaultValue={email} maxLength={254}/></label>
+    <label className="ow-field ow-wide"><span>Saved contact email (optional)</span><input type="email" name="email" defaultValue={email} maxLength={254}/></label>
     <TextArea name="note" label="Private note" value={str(c.note)} maxLength={2000}/>
     <div className="ow-form-action"><button className="ow-primary" type="submit">Save contact</button></div>
    </form></section>
