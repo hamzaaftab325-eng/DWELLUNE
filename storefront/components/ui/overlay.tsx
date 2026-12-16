@@ -1,7 +1,7 @@
 "use client";
 
 import { gsap } from "gsap/gsap-core";
-import { useEffect, useId, useRef, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { Button } from "./ui";
 import "./overlay.css";
 
@@ -25,7 +25,7 @@ interface OverlayMotion {
   closing: boolean;
 }
 
-const motionDuration = 280;
+const fallbackMotionDuration = 280;
 
 function stopMotion(motion: OverlayMotion | null) {
   motion?.tween.kill();
@@ -53,6 +53,9 @@ function createOverlayMotion(
   onComplete: () => void,
 ): OverlayMotion {
   previous?.tween.kill();
+  const token = getComputedStyle(dialog).getPropertyValue("--motion-overlay").trim();
+  const parsed = token.endsWith("ms") ? Number.parseFloat(token) : token.endsWith("s") ? Number.parseFloat(token) * 1000 : NaN;
+  const motionDuration = Number.isFinite(parsed) && parsed > 0 ? parsed : fallbackMotionDuration;
   // WAAPI holds the visual frames while GSAP drives progress without inline styles.
   const animation = previous?.animation ?? dialog.animate(getKeyframes(dialog, side), {
     duration: motionDuration,
@@ -135,6 +138,22 @@ function Overlay({
     opener.current?.focus({ preventScroll: true });
   }
 
+  function handleDialogKey(event: KeyboardEvent<HTMLDialogElement>) {
+    if (event.key !== "Tab") return;
+    const dialog = event.currentTarget;
+    const items = Array.from(dialog.querySelectorAll<HTMLElement>(
+      'a[href],button,input,select,textarea,[tabindex],[contenteditable="true"]',
+    )).filter(element => element.tabIndex >= 0 && !element.matches(":disabled") &&
+      !element.closest("[hidden],[inert]") && element.getClientRects().length > 0);
+    const first = items[0], last = items[items.length - 1];
+    if (!first || !last) return;
+    const active = document.activeElement;
+    if (!dialog.contains(active) || (event.shiftKey ? active === first : active === last)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  }
+
   function handleDialogClick(event: MouseEvent<HTMLDialogElement>) {
     const isBackdropClick = event.target === event.currentTarget && pointerOnBackdrop.current;
     pointerOnBackdrop.current = false;
@@ -185,6 +204,7 @@ function Overlay({
         onPointerDown={(event) => {
           pointerOnBackdrop.current = event.target === event.currentTarget;
         }}
+        onKeyDown={handleDialogKey}
         onClick={handleDialogClick}
       >
         <div className="dwl-overlay__panel">

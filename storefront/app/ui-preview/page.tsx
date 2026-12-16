@@ -5,7 +5,7 @@ import { Workbench } from "./workbench";
 export async function generateMetadata(): Promise<Metadata> {
   await requireUiPreview();
   return {
-    title: "Component workbench | Dwellune",
+    title: "Design System Studio",
     robots: { index: false, follow: false },
   };
 }
