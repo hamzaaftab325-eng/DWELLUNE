@@ -6,17 +6,7 @@ import { Dialog } from "./overlay";
 import { formatPkr } from "@/lib/price";
 import "./foundation.css";
 
-export function Surface({ children, className = "", ...props }: ComponentProps<"div">) {
-  return <div {...props} className={`ds-surface ${className}`}>{children}</div>;
-}
-
-export function Layout({ width = "standard", className = "", ...props }: ComponentProps<"div"> & { width?: "narrow" | "standard" | "wide" | "bleed" }) {
-  return <div {...props} className={`ds-layout ${className}`} data-width={width} />;
-}
-
-export function Grid({ className = "", ...props }: ComponentProps<"div">) {
-  return <div {...props} className={`ds-grid ${className}`} />;
-}
+export { Grid, Layout, Surface } from "./layout";
 
 export function SearchField({ label, id, ...props }: ComponentProps<"input"> & { label: string; id: string }) {
   return <Field id={id} label={label}><input {...props} id={id} className="dw-control ds-control" type="search" /></Field>;

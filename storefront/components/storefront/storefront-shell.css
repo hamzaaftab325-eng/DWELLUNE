@@ -27,19 +27,6 @@
   align-items: center;
 }
 
-.store-logo-link img {
-  inline-size: 7.25rem;
-  block-size: auto;
-}
-
-.store-wordmark {
-  display: inline-flex;
-  min-block-size: var(--control-size);
-  align-items: center;
-  color: var(--gold-hover);
-  font: 600 1.75rem/1 var(--font-display);
-}
-
 .store-nav-list {
   display: flex;
   flex-wrap: wrap;

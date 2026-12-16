@@ -4,6 +4,8 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Dialog, Drawer } from "@/components/ui/overlay";
 import { ActionLink, Alert, Badge, Button, EmptyState, Input, Select, Skeleton, Stack } from "@/components/ui/ui";
 import { Action, Choice, Grid, Layout, OrderSummary, Pagination, Price, ProductGallery, ProductTile, Progress, Quantity, SearchField, Stock, Surface, Switch, TextArea, type GalleryMedia } from "@/components/ui/foundation";
+import { Logo } from "@/components/ui/logo";
+import { Cluster, Eyebrow, GridItem, Heading, Section as LayoutSection, SectionHeader, Text } from "@/components/ui/layout";
 import "./workbench.css";
 
 const sections = [
@@ -27,10 +29,10 @@ const media: readonly GalleryMedia[] = [
 ];
 
 function Section({ id, number, title, intro, children }: {id:string;number:string;title:string;intro:string;children:ReactNode}) {
-  return <section id={id} className="studio-section" aria-labelledby={id+"-title"}>
+  return <LayoutSection id={id} spacing="standard" className="studio-section" aria-labelledby={id+"-title"}>
     <div className="studio-section-heading"><span className="studio-eyebrow">{number} / FOUNDATION</span><h2 id={id+"-title"}>{title}</h2><p>{intro}</p></div>
     {children}
-  </section>;
+  </LayoutSection>;
 }
 
 export function Workbench() {
@@ -65,9 +67,7 @@ export function Workbench() {
     <Layout width="wide">
       <header className="studio-header">
         <div className="studio-brand">
-          {/* Approved mark, with intrinsic dimensions preserved. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/dwellune.svg" alt="Dwellune" width={941} height={400} />
+          <Logo size="header" />
           <span className="studio-eyebrow">Design system / 16.01</span>
         </div>
         <ActionLink href="/ui-preview/owner" variant="secondary">Owner preview</ActionLink>
@@ -80,6 +80,8 @@ export function Workbench() {
         <nav className="studio-nav" aria-label="Design system sections"><p className="studio-eyebrow">Contents</p>{sections.map(([id,label],i)=><a key={id} href={"#"+id}><span>{String(i+1).padStart(2,"0")}</span>{label}</a>)}</nav>
         <div className="studio-content">
           <Section id="identity" number="01" title="Identity & color" intro="Approved palette, with semantic roles for surfaces, actions, text and status.">
+            <div className="studio-logo-specimen"><Logo size="display" clearSpace/><div><Eyebrow>Master artwork</Eyebrow><Heading level={3} size="h3">One mark. Every context.</Heading><Text tone="muted">The original 941 × 400 SVG, with its proportions and colors intact. Use only on a light, quiet surface.</Text></div></div>
+            <div className="studio-logo-sizes"><div><Logo size="compact"/><Text size="caption" tone="muted">Compact · 96px</Text></div><div><Logo size="header"/><Text size="caption" tone="muted">Header · 116px</Text></div><div><Logo size="standard"/><Text size="caption" tone="muted">Standard · 160px</Text></div></div>
             <div className="studio-swatches">{colors.map(([name,token,hex])=><div key={token}><div className="studio-swatch" data-color={token}/><strong>{name}</strong><code>{hex}</code></div>)}</div>
             <Grid><Surface><h3>Primary action</h3><p>Antique gold with soft-white text.</p><Button onClick={()=>setNotice("Primary color sample selected")}>Example action</Button></Surface><Surface><h3>Semantic feedback</h3><Stack gap="small"><Alert tone="success">Success · saved</Alert><Alert tone="error">Error · check details</Alert><Alert tone="highlight">Notice · delivery threshold</Alert></Stack></Surface></Grid>
           </Section>
@@ -90,6 +92,7 @@ export function Workbench() {
             </Surface>
           </Section>
           <Section id="layout" number="03" title="Layout & spacing" intro="4, 8 and 12-column responsive grids. Consistent gutters, containers and elevation.">
+            <div className="studio-layout-specimen"><SectionHeader id="layout-specimen-heading" eyebrow="Responsive composition" title="A shared rhythm for every page" description="Explicit grid spans preserve source order and adapt across four, eight and twelve columns." level={3}/><Grid gap="small" aria-labelledby="layout-specimen-heading"><GridItem mobile={4} tablet={5} desktop={8} className="studio-layout-main"><Eyebrow>Editorial content</Eyebrow><Heading level={4}>Room to breathe.</Heading><Text tone="muted">A wider lead area without arbitrary offsets.</Text></GridItem><GridItem mobile={4} tablet={3} desktop={4} className="studio-layout-aside"><Eyebrow>Supporting content</Eyebrow><Text>Stable reading order at every width.</Text></GridItem><GridItem mobile={4} tablet={8} desktop={12} className="studio-layout-full"><Cluster justify="between"><Text size="small">Full-span section</Text><Text tone="muted" size="caption">4 / 8 / 12</Text></Cluster></GridItem></Grid><div className="studio-container-specimen"><Layout width="narrow" gutter="none"><Text size="small">Narrow · reading measure (672px maximum)</Text></Layout><Layout width="standard" gutter="none"><Text size="small">Standard · commerce (1152px maximum)</Text></Layout><Layout width="wide" gutter="none"><Text size="small">Wide · editorial (1440px maximum)</Text></Layout><Layout width="bleed"><Text size="small">Bleed · no internal gutter</Text></Layout></div></div>
             <div className="studio-grid-demo" aria-label="Responsive column grid">{Array.from({length:12},(_,i)=><span key={i}>{i+1}</span>)}</div>
             <Grid><Surface><h3>Standard surface</h3><p>Subtle border, consistent padding.</p><div className="studio-spacing"><span>12</span><span>16</span><span>24</span><span>32</span><span>64</span></div></Surface><Surface className="studio-raised"><h3>Raised surface</h3><p>Elevation reserved for meaningful layering.</p><div className="studio-icons" aria-label="Icon and control sizing"><Button variant="secondary" aria-label="Add item" onClick={()=>setNotice("Example icon activated")}><span aria-hidden="true">＋</span></Button><Button variant="quiet" aria-label="Remove item" onClick={()=>setNotice("Example icon activated")}><span aria-hidden="true">−</span></Button></div></Surface></Grid>
           </Section>

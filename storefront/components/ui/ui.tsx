@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { Layout } from "./layout";
 import "./ui.css";
 
 type Variant = "primary" | "secondary" | "quiet";
@@ -10,7 +11,7 @@ function classes(base: string, extra?: string) {
 }
 
 export function Container({ className, ...props }: ComponentProps<"div">) {
-  return <div {...props} className={classes("dw-container", className)} />;
+  return <Layout {...props} gutter="legacy" className={classes("dw-container", className)} />;
 }
 
 type StackProps = ComponentProps<"div"> & {

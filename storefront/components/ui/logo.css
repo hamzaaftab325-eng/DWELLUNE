@@ -1,0 +1,14 @@
+.dw-logo {
+  display: inline-flex;
+  align-items: center;
+  inline-size: var(--logo-standard);
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  vertical-align: middle;
+}
+.dw-logo[data-size="compact"] { inline-size: var(--logo-compact); }
+.dw-logo[data-size="header"] { inline-size: var(--logo-header); }
+.dw-logo[data-size="display"] { inline-size: var(--logo-display); }
+.dw-logo[data-clear-space="true"] { box-sizing: content-box; max-inline-size: calc(100% - 2 * var(--logo-clear-space)); padding: var(--logo-clear-space); }
+a.dw-logo { min-block-size: var(--control-height); }
+.dw-logo-image { display: block; inline-size: 100%; max-inline-size: 100%; block-size: auto; flex-shrink: 0; }

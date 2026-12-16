@@ -102,3 +102,19 @@
   --input-radius: var(--radius-control);
   --card-radius: var(--radius-panel);
 }
+
+/* Brand sizing and layout conventions. Artwork is never recolored. */
+:root {
+  --logo-compact: 6rem;
+  --logo-header: 7.25rem;
+  --logo-standard: 10rem;
+  --logo-display: 20rem;
+  --logo-clear-space: var(--space-3);
+  --layout-gutter-legacy: clamp(var(--space-4), 4vw, var(--space-6));
+  --section-gap-generous: clamp(var(--space-7), 7vw, var(--space-10));
+  --type-h5: 1rem;
+  --type-h6: .875rem;
+  --tracking-display: -.04em;
+  --tracking-heading: -.025em;
+  --tracking-eyebrow: .12em;
+}

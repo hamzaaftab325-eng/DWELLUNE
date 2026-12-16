@@ -1,7 +1,6 @@
 .studio {background:var(--surface-canvas);color:var(--text-primary);min-block-size:100vh;padding-block:var(--space-5) var(--space-8)}
 .studio-header {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:var(--space-4);padding-block-end:var(--space-5);border-block-end:1px solid var(--border-subtle)}
 .studio-brand {display:flex;align-items:center;gap:var(--space-4);flex-wrap:wrap}
-.studio-brand img {inline-size:8rem;block-size:auto}
 .studio-eyebrow {font-size:var(--type-caption);font-weight:var(--weight-semibold);letter-spacing:.12em;text-transform:uppercase;color:var(--action-hover)}
 .studio-intro {display:grid;gap:var(--space-5);align-items:end;padding-block:var(--section-gap);border-block-end:1px solid var(--border-subtle)}
 .studio-intro h1 {font:500 var(--type-display)/var(--leading-display) var(--font-display);letter-spacing:-.04em;margin-block:var(--space-3);text-wrap:balance}
@@ -77,3 +76,15 @@
   .studio-motion-sample[data-visible="true"] {animation:studio-enter var(--motion-standard) var(--ease-standard)}
   @keyframes studio-enter {from{opacity:0;transform:translateY(.25rem)}to{opacity:1;transform:none}}
 }
+
+/* Brand and layout specimens: one editorial composition, no decorative effects. */
+.studio-logo-specimen {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-5);align-items:center;padding:var(--space-5);background:var(--surface-panel);border-block:1px solid var(--border-subtle);min-inline-size:0}
+.studio-logo-specimen > div {display:grid;gap:var(--space-2);min-inline-size:0}
+.studio-logo-sizes {display:flex;flex-wrap:wrap;gap:var(--space-5);align-items:end}
+.studio-logo-sizes > div {display:grid;gap:var(--space-2);min-inline-size:0}
+.studio-layout-specimen {display:grid;gap:var(--space-4);min-inline-size:0}
+.studio-layout-main,.studio-layout-aside,.studio-layout-full {background:var(--surface-panel);padding:var(--space-4);border:1px solid var(--border-subtle);display:grid;align-content:start;gap:var(--space-2)}
+.studio-layout-main {min-block-size:10rem}
+.studio-container-specimen {display:grid;gap:var(--space-2)}
+.studio-container-specimen > div {border-inline:1px solid var(--border-control);background:var(--surface-panel);text-align:center;padding-block:var(--space-2)}
+@media (min-width:48rem) {.studio-logo-specimen {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}

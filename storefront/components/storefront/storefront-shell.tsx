@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CartLink } from "@/components/commerce/cart-add";
 import { Container } from "@/components/ui/ui";
+import { Logo } from "@/components/ui/logo";
 import { Drawer } from "@/components/ui/overlay";
 import { categories } from "@/lib/storefront-categories";
 import { BrowseMotion } from "./browse-motion";
@@ -49,11 +50,7 @@ export function StorefrontShell({
     <div className="storefront-shell">
       <header className="store-header">
         <Container className="store-header-inner">
-          <Link className="store-logo-link" href="/" aria-label={name+" home"}>
-            {/* The approved SVG has intrinsic dimensions and is served unchanged. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/dwellune.svg" alt="" width={941} height={400} />
-          </Link>
+          <Logo href="/" label={name+" home"} size="header" className="store-logo-link" />
           <StoreNavigation label="Main navigation" className="store-desktop-nav" currentCategory={currentCategory} />
           <Link className="store-shop-link" href="/collections">Shop all <span aria-hidden="true">→</span></Link>
           {showCart && <CartLink className="store-cart-link" />}
@@ -68,7 +65,7 @@ export function StorefrontShell({
       <footer className="store-footer">
         <Container className="store-footer-inner">
           <div>
-            <Link className="store-wordmark" href="/">{name}</Link>
+            <Logo href="/" label={name+" home"} size="standard" />
             <p>{profile.description||"The Details That Make a Home"}</p>
             {profile.support_email&&<p><a href={"mailto:"+profile.support_email}>{profile.support_email}</a></p>}
             {profile.support_phone&&<p><a href={"tel:"+profile.support_phone}>{profile.support_phone}</a></p>}

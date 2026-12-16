@@ -1,12 +1,3 @@
-.ds-layout { inline-size:100%; min-inline-size:0; margin-inline:auto; padding-inline:var(--layout-gutter); max-inline-size:var(--layout-standard); }
-.ds-layout[data-width="narrow"] {max-inline-size:var(--layout-narrow)}
-.ds-layout[data-width="wide"] {max-inline-size:var(--layout-wide)}
-.ds-layout[data-width="bleed"] {max-inline-size:none}
-.ds-grid {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--layout-gutter); min-inline-size:0}
-.ds-grid > * {grid-column:1/-1; min-inline-size:0}
-@media (min-width:48rem) {.ds-grid{grid-template-columns:repeat(8,minmax(0,1fr))}.ds-grid > *{grid-column:span 4}}
-@media (min-width:64rem) {.ds-grid{grid-template-columns:repeat(12,minmax(0,1fr))}.ds-grid > *{grid-column:span 6}}
-.ds-surface {min-inline-size:0; padding:clamp(var(--space-4),2.5vw,var(--space-6)); border:1px solid var(--border-subtle); border-radius:var(--card-radius); background:var(--surface-panel)}
 .ds-control {border-radius:var(--input-radius); min-block-size:var(--control-height)}
 .ds-control::placeholder {color:var(--text-placeholder);opacity:1}
 textarea.ds-control {min-block-size:7rem;resize:vertical}
