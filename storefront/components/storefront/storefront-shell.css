@@ -22,6 +22,7 @@
 }
 
 .store-logo-link {
+  --logo-header: clamp(9rem, 12.5vw, 9.75rem);
   display: inline-flex;
   min-block-size: var(--control-size);
   align-items: center;
