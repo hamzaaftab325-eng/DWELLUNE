@@ -84,3 +84,8 @@
     grid-column: span 2;
   }
 }
+
+.cart-grid[data-compact] { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.cart-grid[data-compact] .cart-items li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.cart-grid[data-compact] .cart-items li > :first-child { grid-column: 1 / -1; }
+.cart-grid[data-compact] .cart-summary { padding: var(--space-4); }

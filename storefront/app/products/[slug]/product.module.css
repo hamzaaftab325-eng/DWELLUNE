@@ -293,3 +293,14 @@
 
 .priceRow{display:flex;align-items:baseline;gap:var(--space-3);flex-wrap:wrap}
 .comparePrice{margin:0;color:var(--muted);font-size:var(--text-small)}
+
+.mainImage { position: relative; min-inline-size: 0; overflow: hidden; }
+.mainImage img { position: absolute; inset: 0; display: block; }
+.thumbnail:active, .variant:active { box-shadow: inset 0 0 0 1px var(--focus-ring); }
+@media (hover: hover) and (pointer: fine) {
+  .thumbnail:hover, .variant:hover { border-color: var(--action-hover); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .thumbnail, .variant { transition: border-color var(--motion-feedback) var(--ease-standard), background-color var(--motion-feedback) var(--ease-standard); }
+}
+.mediaFallback { display: grid; gap: var(--space-3); justify-items: center; padding: var(--space-3); }

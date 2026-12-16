@@ -9,6 +9,8 @@ interface OverlayProps {
   title: string;
   description?: string;
   triggerLabel: string;
+  triggerAriaLabel?: string;
+  onOpenChange?: (open: boolean) => void;
   triggerClassName?: string;
   triggerVariant?: "primary" | "secondary" | "quiet";
   closeOnLink?: boolean;
@@ -89,6 +91,8 @@ function Overlay({
   title,
   description,
   triggerLabel,
+  triggerAriaLabel,
+  onOpenChange,
   triggerClassName,
   triggerVariant = "secondary",
   closeOnLink = false,
@@ -123,6 +127,7 @@ function Overlay({
 
     opener.current = event.currentTarget;
     dialog.showModal();
+    onOpenChange?.(true);
     animate(dialog, true);
   }
 
@@ -135,6 +140,7 @@ function Overlay({
     if (dialogRef.current?.open) return;
     stopMotion(motion.current);
     motion.current = null;
+    onOpenChange?.(false);
     opener.current?.focus({ preventScroll: true });
   }
 
@@ -183,6 +189,7 @@ function Overlay({
         variant={triggerVariant}
         className={triggerClassName}
         onClick={openOverlay}
+        aria-label={triggerAriaLabel}
         aria-haspopup="dialog"
         aria-controls={id}
       >

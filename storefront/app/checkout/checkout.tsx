@@ -214,9 +214,9 @@ export function Checkout() {
     if (!currentAttempt) {
       const invalid = (Object.keys(fieldErrors) as (keyof Delivery)[])[0];
       if (invalid) {
-        markTouched(invalid);
+        setTouched(current => ({ ...current, ...Object.fromEntries(Object.keys(fieldErrors).map(key => [key, true])) }));
         firstInvalid.current = event.currentTarget.querySelector(`#checkout-${invalid}`);
-        firstInvalid.current?.focus();
+        requestAnimationFrame(() => firstInvalid.current?.focus());
         return;
       }
 

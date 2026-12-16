@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/ui";
 import { AddToCart } from "@/components/commerce/cart-add";
 import type { CatalogProduct } from "@/lib/catalog";
 import { formatPkr } from "@/lib/price";
@@ -62,6 +63,7 @@ export function ProductOptions({ variants, orderingEnabled }: { variants: Produc
 export function ProductGallery({ name, media }: { name: string; media: ProductMedia }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [unavailable, setUnavailable] = useState<string[]>([]);
+  const [thumbnailUnavailable, setThumbnailUnavailable] = useState<string[]>([]);
   const active = media[selectedIndex] ?? media[0];
   const imageAvailable = active && !unavailable.includes(active.url);
 
@@ -85,7 +87,7 @@ export function ProductGallery({ name, media }: { name: string; media: ProductMe
             onError={() => markUnavailable(active.url)}
           />
         ) : (
-          <p>Product image unavailable</p>
+          <div className={styles.mediaFallback}><p>Product image unavailable</p>{active && <Button variant="secondary" onClick={() => { setUnavailable(current => current.filter(url => url !== active.url)); setThumbnailUnavailable(current => current.filter(url => url !== active.url)); }}>Retry image</Button>}</div>
         )}
       </div>
 
@@ -100,7 +102,7 @@ export function ProductGallery({ name, media }: { name: string; media: ProductMe
                 aria-pressed={index === selectedIndex}
                 onClick={() => setSelectedIndex(index)}
               >
-                {unavailable.includes(item.url) ? (
+                {thumbnailUnavailable.includes(item.url) ? (
                   <span>{index + 1}</span>
                 ) : (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -111,7 +113,7 @@ export function ProductGallery({ name, media }: { name: string; media: ProductMe
                     height={72}
                     loading="lazy"
                     decoding="async"
-                    onError={() => markUnavailable(item.url)}
+                    onError={() => setThumbnailUnavailable(current => current.includes(item.url) ? current : [...current, item.url])}
                   />
                 )}
               </button>

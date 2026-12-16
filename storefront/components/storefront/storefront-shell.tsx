@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CartLink } from "@/components/commerce/cart-add";
+import { FeedbackProvider } from "@/components/ui/feedback";
 import { Container } from "@/components/ui/ui";
 import { Logo } from "@/components/ui/logo";
 import { Drawer } from "@/components/ui/overlay";
@@ -47,7 +48,7 @@ export function StorefrontShell({
   const profile=settings?.profile??{};
   const name=profile.business_name||"Dwellune";
   return (
-    <div className="storefront-shell">
+    <FeedbackProvider><div className="storefront-shell">
       <header className="store-header">
         <Container className="store-header-inner">
           <Logo href="/" label={name+" home"} size="header" className="store-logo-link" />
@@ -77,6 +78,6 @@ export function StorefrontShell({
         </Container>
       </footer>
       <BrowseMotion />
-    </div>
+    </div></FeedbackProvider>
   );
 }

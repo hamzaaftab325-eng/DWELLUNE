@@ -4,9 +4,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/storefront/product-card";
 import { StorefrontShell } from "@/components/storefront/storefront-shell-server";
-import { ActionLink, Button, Container, EmptyState, Select } from "@/components/ui/ui";
+import { ActionLink, Container, EmptyState } from "@/components/ui/ui";
 import { getCatalogListing } from "@/lib/catalog";
 import { categories } from "@/lib/storefront-categories";
+import { CollectionFilters } from "./collection-filters";
 import "./collection.css";
 
 type CollectionCategory = (typeof categories)[number];
@@ -77,33 +78,6 @@ function CollectionNavigation({ category }: { category?: CollectionCategory }) {
         ))}
       </ul>
     </nav>
-  );
-}
-
-function CollectionFilters({ path, query, total }: { path: string; query: CollectionQuery; total: number }) {
-  const hasFilters = query.inStock || query.sort !== "newest";
-
-  return (
-    <div className="collection-toolbar">
-      <p className="collection-count" role="status">
-        {total} {total === 1 ? "product" : "products"}
-      </p>
-      <form aria-label="Sort and filter products" className="collection-filters" action={path} method="get">
-        <Select id="collection-availability" label="Availability" name="availability" defaultValue={query.inStock ? "in-stock" : ""}>
-          <option value="">Any availability</option>
-          <option value="in-stock">In stock</option>
-        </Select>
-        <Select id="collection-sort" label="Sort by" name="sort" defaultValue={query.sort}>
-          <option value="newest">Newest</option>
-          <option value="price-asc">Price: low to high</option>
-          <option value="price-desc">Price: high to low</option>
-        </Select>
-        <div className="collection-filter-actions">
-          <Button variant="secondary" type="submit">Apply</Button>
-          {hasFilters && <ActionLink href={path} variant="quiet">Clear filters</ActionLink>}
-        </div>
-      </form>
-    </div>
   );
 }
 

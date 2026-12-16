@@ -58,6 +58,10 @@ function update(items: CartItem[]) {
   for (const notify of subscriptions) notify();
 }
 
+export function getCartCount() {
+  return parseCart(currentCart()).reduce((count, item) => count + item.quantity, 0);
+}
+
 function addItem(sku: string) {
   if (!isCartSku(sku)) return false;
   const items = parseCart(currentCart());

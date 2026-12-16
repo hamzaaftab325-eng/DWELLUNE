@@ -111,3 +111,17 @@
     margin-inline-start: auto;
   }
 }
+
+/* Preserve the existing cart control footprint when it opens the shared drawer. */
+.store-cart-link.dw-action {
+  min-inline-size: var(--control-height);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  color: var(--ink);
+  font-weight: 400;
+  text-decoration: none;
+  background: transparent;
+  white-space: nowrap;
+}
+.store-cart-link.dw-action:hover { text-decoration: underline; }
