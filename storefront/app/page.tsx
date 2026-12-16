@@ -1,6 +1,7 @@
 import { isCheckoutEnabled } from "@/lib/checkout-config";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CollectionCard } from "@/components/commerce/collection-card";
 import { ProductCard } from "@/components/storefront/product-card";
 import { StorefrontShell } from "@/components/storefront/storefront-shell-server";
 import { ActionLink, Container } from "@/components/ui/ui";
@@ -80,14 +81,7 @@ export default async function Home() {
             <ul className="home-category-grid">
               {categories.map(({ slug, name, image }) => (
                 <li key={slug}>
-                  <Link className="home-category-link" href={`/collections/${slug}`}>
-                    <div className="home-category-image">
-                      {/* Caption text identifies this category link. */}
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={image} alt="" width={640} height={640} loading="lazy" decoding="async" />
-                    </div>
-                    <span className="home-category-caption">{name} <span aria-hidden="true">→</span></span>
-                  </Link>
+                  <CollectionCard slug={slug} name={name} image={image}/>
                 </li>
               ))}
             </ul>

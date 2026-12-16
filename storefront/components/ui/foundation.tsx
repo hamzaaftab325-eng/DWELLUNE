@@ -3,7 +3,10 @@
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { Button, Field } from "./ui";
 import { Dialog } from "./overlay";
-import { formatPkr } from "@/lib/price";
+import { Money, Price, Stock, SummaryList } from "@/components/commerce/presentation";
+import { CommerceImage } from "@/components/commerce/media";
+export { Price, Stock };
+export { Quantity } from "@/components/commerce/controls";
 import "./foundation.css";
 
 export { Grid, Layout, Surface } from "./layout";
@@ -27,24 +30,10 @@ export function Switch({ label, checked, onChange }: { label: string; checked: b
   return <button type="button" className="ds-switch" role="switch" aria-checked={checked} onClick={() => onChange(!checked)}><span className="ds-switch-track" aria-hidden="true"><span /></span>{label}</button>;
 }
 
-export function Price({ minor, previous }: { minor: number; previous?: number }) {
-  return <span className="ds-price"><strong>{formatPkr(minor)}</strong>{previous !== undefined && previous > minor && <del><span className="ds-sr-only">Previous price </span>{formatPkr(previous)}</del>}</span>;
-}
-
-export function Stock({ available }: { available: boolean }) {
-  return <span className="ds-stock" data-available={available}><span aria-hidden="true" />{available ? "In stock" : "Sold out"}</span>;
-}
-
-export function Quantity({ value, max, onChange }: { value: number; max: number; onChange: (value: number) => void }) {
-  return <div className="ds-quantity" role="group" aria-label="Quantity"><Button variant="secondary" aria-label="Decrease quantity" disabled={value <= 1} onClick={() => onChange(value - 1)}>−</Button><output aria-live="polite">{value}</output><Button variant="secondary" aria-label="Increase quantity" disabled={value >= max} onClick={() => onChange(value + 1)}>+</Button></div>;
-}
-
 export type GalleryMedia = { src: string; alt: string; width: number; height: number };
 
 function GalleryImage({ media, onError }: { media: GalleryMedia; onError: () => void }) {
-  // The image dimensions reserve space; the containing frame owns layout sizing.
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={media.src} alt={media.alt} width={media.width} height={media.height} onError={onError} />;
+  return <CommerceImage key={media.src} className="commerce-media-fill" src={media.src} alt={media.alt} width={media.width} height={media.height} onError={onError}/>;
 }
 
 export function ProductGallery({ images, label = "Product gallery" }: { images: readonly GalleryMedia[]; label?: string }) {
@@ -69,7 +58,7 @@ export function ProductGallery({ images, label = "Product gallery" }: { images: 
 }
 
 export function OrderSummary({ subtotal, delivery, discount = 0 }: { subtotal: number; delivery: number; discount?: number }) {
-  return <dl className="ds-summary"><div><dt>Subtotal</dt><dd>{formatPkr(subtotal)}</dd></div><div><dt>Delivery</dt><dd>{formatPkr(delivery)}</dd></div>{discount > 0 && <div><dt>Discount</dt><dd>−{formatPkr(discount)}</dd></div>}<div className="ds-summary-total"><dt>Total</dt><dd>{formatPkr(subtotal + delivery - discount)}</dd></div></dl>;
+  return <SummaryList className="ds-summary" rows={[{label:"Subtotal",value:<Money minor={subtotal}/>},{label:"Delivery",value:<Money minor={delivery}/>},...(discount>0?[{label:"Discount",value:<Money minor={discount} negative/>}]:[]),{label:"Total",value:<Money minor={subtotal+delivery-discount}/>,className:"ds-summary-total"}]}/>;
 }
 
 export function Action({ size = "standard", destructive = false, className = "", ...props }: ComponentProps<typeof Button> & { size?: "compact" | "standard" | "large"; destructive?: boolean }) {

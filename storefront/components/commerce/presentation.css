@@ -1,0 +1,4 @@
+.commerce-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); font-variant-numeric: tabular-nums; }
+.commerce-price del { color: var(--text-secondary); font-size: var(--type-small); }
+.commerce-stock { color: var(--text-secondary); font-size: var(--type-small); font-weight: var(--weight-medium); }
+.commerce-stock[data-in-stock="true"] { color: var(--status-success); }

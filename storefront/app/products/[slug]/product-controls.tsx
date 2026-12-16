@@ -4,7 +4,9 @@ import { useState } from "react";
 import { Button } from "@/components/ui/ui";
 import { AddToCart } from "@/components/commerce/cart-add";
 import type { CatalogProduct } from "@/lib/catalog";
-import { formatPkr } from "@/lib/price";
+import { Money, Price, Stock } from "@/components/commerce/presentation";
+import { VariantSelector } from "@/components/commerce/controls";
+import { CommerceImage } from "@/components/commerce/media";
 import styles from "./product.module.css";
 
 type ProductVariant = CatalogProduct["variants"][number];
@@ -17,42 +19,17 @@ export function ProductOptions({ variants, orderingEnabled }: { variants: Produc
     return options.reduce((lowest, variant) => variant.priceMinor < lowest.priceMinor ? variant : lowest).sku;
   });
   const selectedVariant = variants.find((variant) => variant.sku === selectedSku) ?? variants[0];
-  const price = formatPkr(selectedVariant.priceMinor);
 
   return (
     <div className={styles.options}>
-      <div className={styles.priceRow}><p className={styles.price}>{price}</p>{selectedVariant.compareAtMinor!==undefined&&<p className={styles.comparePrice}><span className="sr-only">Reference price </span><del>{formatPkr(selectedVariant.compareAtMinor)}</del></p>}</div>
-
-      {variants.length > 1 && (
-        <fieldset className={styles.variants}>
-          <legend>Options</legend>
-          <div className={styles.variantChoices}>
-            {variants.map((variant) => (
-              <label key={variant.sku} className={styles.variant}>
-                <input
-                  type="radio"
-                  name="product-variant"
-                  value={variant.sku}
-                  checked={variant.sku === selectedVariant.sku}
-                  onChange={() => setSelectedSku(variant.sku)}
-                />
-                <span>
-                  {variant.name}
-                  {!variant.inStock && <span className={styles.variantUnavailable}> (sold out)</span>}
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      )}
+      <Price className={styles.priceRow} currentClassName={styles.price} previousClassName={styles.comparePrice} minor={selectedVariant.priceMinor} previous={selectedVariant.compareAtMinor}/>
+      {variants.length > 1 && <VariantSelector variants={variants} value={selectedVariant.sku} onChange={setSelectedSku} classes={{fieldset:styles.variants,choices:styles.variantChoices,option:styles.variant,unavailable:styles.variantUnavailable}}/>}
 
       {variants.length === 1 && <p className={styles.singleVariant}>{selectedVariant.name}</p>}
 
       <p className={styles.stock} role="status" aria-atomic="true">
-        <span className="sr-only">{price}</span>
-        <strong data-in-stock={selectedVariant.inStock}>
-          {selectedVariant.inStock ? "In stock" : "Sold out"}
-        </strong>
+        <span className="sr-only"><Money minor={selectedVariant.priceMinor}/></span>
+        <Stock available={selectedVariant.inStock}/>
         <span>SKU {selectedVariant.sku}</span>
       </p>
       {orderingEnabled && <AddToCart key={selectedVariant.sku} sku={selectedVariant.sku} disabled={!selectedVariant.inStock} />}
@@ -75,17 +52,7 @@ export function ProductGallery({ name, media }: { name: string; media: ProductMe
     <section className={styles.galleryContent} aria-label={`Images of ${name}`}>
       <div className={styles.mainImage}>
         {imageAvailable ? (
-          // The same-origin catalog media route streams vetted image bytes without Next's optimizer.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            key={active.url}
-            src={active.url}
-            alt={active.altText}
-            width={900}
-            height={900}
-            fetchPriority={selectedIndex === 0 ? "high" : undefined}
-            onError={() => markUnavailable(active.url)}
-          />
+          <CommerceImage key={active.url} className="commerce-media-fill" src={active.url} alt={active.altText} width={900} height={900} fetchPriority={selectedIndex === 0 ? "high" : undefined} onError={()=>markUnavailable(active.url)}/>
         ) : (
           <div className={styles.mediaFallback}><p>Product image unavailable</p>{active && <Button variant="secondary" onClick={() => { setUnavailable(current => current.filter(url => url !== active.url)); setThumbnailUnavailable(current => current.filter(url => url !== active.url)); }}>Retry image</Button>}</div>
         )}
@@ -105,16 +72,7 @@ export function ProductGallery({ name, media }: { name: string; media: ProductMe
                 {thumbnailUnavailable.includes(item.url) ? (
                   <span>{index + 1}</span>
                 ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={item.url}
-                    alt=""
-                    width={72}
-                    height={72}
-                    loading="lazy"
-                    decoding="async"
-                    onError={() => setThumbnailUnavailable(current => current.includes(item.url) ? current : [...current, item.url])}
-                  />
+                  <CommerceImage className="commerce-media-fill" src={item.url} alt="" width={72} height={72} fit="cover" loading="lazy" fallback={String(index+1)} onError={()=>setThumbnailUnavailable(current => current.includes(item.url) ? current : [...current,item.url])}/>
                 )}
               </button>
             </li>

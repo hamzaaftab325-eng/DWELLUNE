@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useCart } from "@/components/commerce/cart-provider";
 import { ActionLink, Button, EmptyState, Field, Input, Select } from "@/components/ui/ui";
 import type { CheckoutCartItem, CheckoutCity, CheckoutError, CheckoutOrder, CheckoutQuote } from "@/lib/checkout-contract";
-import { formatPkr } from "@/lib/price";
+import { Money, QuoteSummary } from "@/components/commerce/presentation";
+import { OrderItem } from "@/components/commerce/cart-item";
 
 type Delivery = {
   recipientName: string;
@@ -136,29 +137,9 @@ function CheckoutSummary({ quote, showEdit }: { quote?: CheckoutQuote; showEdit:
       {quote ? (
         <>
           <ul className="checkout-lines">
-            {quote.items.map((item) => (
-              <li key={item.sku}>
-                <div>
-                  <strong>{item.productName}</strong>
-                  <p>{item.variantName} · Qty {item.quantity}</p>
-                </div>
-                <span>{formatPkr(item.lineTotalMinor)}</span>
-              </li>
-            ))}
+            {quote.items.map(item=><OrderItem key={item.sku} item={item}/>)}
           </ul>
-          <dl className="checkout-totals" aria-live="polite">
-            <div><dt>Subtotal</dt><dd>{formatPkr(quote.subtotalMinor)}</dd></div>
-            {quote.merchandiseDiscountMinor>0&&<div className="checkout-saving"><dt>{quote.promotionLabel??"Discount"}</dt><dd>−{formatPkr(quote.merchandiseDiscountMinor)}</dd></div>}
-            <div>
-              <dt>Delivery</dt>
-              <dd>{quote.deliveryMinor === null ? "Select a city" : quote.shippingDiscountMinor>0?<><s>{formatPkr(quote.deliveryMinor+quote.shippingDiscountMinor)}</s> <span className="checkout-saving">Free</span></>:formatPkr(quote.deliveryMinor)}</dd>
-            </div>
-            {quote.inclusiveTaxMinor!==null&&<div><dt>Tax included in merchandise</dt><dd>{formatPkr(quote.inclusiveTaxMinor)}</dd></div>}
-            <div className="checkout-total">
-              <dt>Total to pay</dt>
-              <dd>{quote.totalMinor === null ? "Pending delivery fee" : formatPkr(quote.totalMinor)}</dd>
-            </div>
-          </dl>
+          <QuoteSummary quote={quote} mode="checkout"/>
         </>
       ) : (
         <p className="checkout-muted">Your total will appear once your cart has been checked.</p>
@@ -285,7 +266,7 @@ export function Checkout() {
         <p>Keep this reference for your records.</p>
         <dl className="checkout-receipt">
           <div><dt>Order reference</dt><dd>{receipt.reference}</dd></div>
-          <div><dt>Pay on delivery</dt><dd>{formatPkr(receipt.totalMinor)}</dd></div>
+          <div><dt>Pay on delivery</dt><dd><Money minor={receipt.totalMinor}/></dd></div>
         </dl>
         <ActionLink href="/collections" variant="secondary">Continue shopping</ActionLink>
       </section>

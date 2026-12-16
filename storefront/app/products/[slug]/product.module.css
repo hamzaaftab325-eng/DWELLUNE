@@ -100,6 +100,7 @@
 }
 
 .thumbnail {
+  position: relative;
   display: grid;
   inline-size: calc(var(--space-6) + var(--space-5));
   aspect-ratio: 1;

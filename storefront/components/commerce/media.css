@@ -1,0 +1,7 @@
+.commerce-media { position: relative; display: grid; place-items: center; min-inline-size: 0; overflow: hidden; }
+.commerce-media img { position: absolute; inset: 0; display: block; inline-size: 100%; block-size: 100%; object-fit: contain; }
+.commerce-media[data-fit="cover"] img { object-fit: cover; }
+.commerce-media-placeholder { position: absolute; inset: 0; background: var(--surface-canvas); pointer-events: none; }
+.commerce-media[data-state="loaded"] .commerce-media-placeholder { display: none; }
+.commerce-media-fallback { padding: var(--space-2); text-align: center; color: var(--text-secondary); font-size: var(--type-small); overflow-wrap: anywhere; }
+.commerce-media-fill { position: absolute; inset: 0; }

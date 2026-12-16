@@ -8,11 +8,6 @@ textarea.ds-control {min-block-size:7rem;resize:vertical}
 .ds-switch-track span {inline-size:1rem;block-size:1rem;border-radius:var(--radius-round);background:var(--text-secondary)}
 .ds-switch[aria-checked="true"] .ds-switch-track {justify-content:end;background:var(--action-primary);border-color:var(--action-primary)}
 .ds-switch[aria-checked="true"] .ds-switch-track span {background:var(--action-on-primary)}
-.ds-price {display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-2);font-variant-numeric:tabular-nums}
-.ds-price del {color:var(--text-secondary);font-size:var(--type-small)}
-.ds-stock {display:inline-flex;align-items:center;gap:var(--space-2);color:var(--text-secondary);font-size:var(--type-small)}
-.ds-stock span {inline-size:.625rem;block-size:.625rem;background:currentColor;border-radius:var(--radius-round)}
-.ds-stock[data-available="true"] {color:var(--status-success)}
 .ds-quantity {display:inline-flex;align-items:center;gap:var(--space-3)}
 .ds-quantity output {min-inline-size:2ch;text-align:center;font-variant-numeric:tabular-nums}
 .ds-gallery {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-3);min-inline-size:0;max-inline-size:100%}
@@ -46,3 +41,5 @@ textarea.ds-control {min-block-size:7rem;resize:vertical}
 .ds-progress {display:grid;gap:var(--space-2)}
 .ds-progress progress {width:100%;height:var(--space-3);accent-color:var(--action-primary)}
 .ds-pagination {display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-3)}
+
+.ds-thumbnails button, .ds-product-media { position: relative; }
