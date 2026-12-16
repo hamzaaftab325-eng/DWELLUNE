@@ -1,0 +1,56 @@
+/* Editorial motion: native scrolling and fully visible content remain the fallback. */
+.home-hero-image { overflow: hidden; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .commerce-media[data-motion="selection"][data-state="loaded"] img {
+    animation: dw-selection-in var(--motion-media) var(--ease-standard) both;
+  }
+  .storefront-shell main .dw-action:not(:disabled) {
+    transition: transform var(--motion-feedback) var(--ease-standard), border-color var(--motion-feedback) var(--ease-standard), box-shadow var(--motion-feedback) var(--ease-standard);
+  }
+  .storefront-shell main .dw-action:not(:disabled):active {
+    transform: scale(.985);
+  }
+  @keyframes dw-selection-in { from { opacity: .78; } to { opacity: 1; } }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .product-card-link {
+    transition: transform var(--motion-standard) var(--ease-standard), border-color var(--motion-feedback) var(--ease-standard);
+  }
+  .product-card-link:hover { transform: translateY(calc(-1 * var(--space-1))); }
+  .product-card-link:focus-visible { transform: none; }
+  .product-card-image img, .home-category-image img {
+    transition: transform var(--motion-media) var(--ease-standard);
+  }
+  .product-card-link:hover .product-card-image img,
+  .home-category-link:hover .home-category-image img { transform: scale(1.035); }
+  .home-category-caption > span { transition: transform var(--motion-standard) var(--ease-standard); }
+  .home-category-link:hover .home-category-caption > span { transform: translateX(var(--space-1)); }
+}
+
+/* Desktop-only scroll effects. No pinned sections, hidden content, or scroll listeners. */
+@supports (animation-timeline: view()) and (animation-range: entry 0% entry 100%) {
+  @media (width >= 46rem) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .home-hero-image { view-timeline-name: --dw-hero; view-timeline-axis: block; }
+    .home-hero-image img {
+      animation: dw-hero-drift linear both;
+      animation-timeline: --dw-hero;
+      animation-range: exit 0% exit 100%;
+    }
+    .home-product-grid > li, .home-category-grid > li {
+      animation: dw-editorial-arrive linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 100%;
+    }
+    .home-product-grid > li:focus-within, .home-category-grid > li:focus-within { animation: none; }
+    @keyframes dw-hero-drift {
+      from { transform: scale(1.04); }
+      to { transform: translateY(2%) scale(1.10); }
+    }
+    @keyframes dw-editorial-arrive {
+      from { translate: 0 var(--space-2); }
+      to { translate: none; }
+    }
+  }
+}

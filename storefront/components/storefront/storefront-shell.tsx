@@ -9,6 +9,7 @@ import { categories } from "@/lib/storefront-categories";
 import { BrowseMotion } from "./browse-motion";
 import "lenis/dist/lenis.css";
 import "./storefront-shell.css";
+import "./editorial-motion.css";
 
 type NavigationProps = {
   label: string;

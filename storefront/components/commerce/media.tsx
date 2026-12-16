@@ -3,12 +3,12 @@
 import { useState, type ComponentProps } from "react";
 import "./media.css";
 
-type Props = Pick<ComponentProps<"img">, "src" | "alt" | "width" | "height" | "loading" | "fetchPriority"> & { className?: string; fit?: "contain" | "cover"; fallback?: string; onError?: () => void };
+type Props = Pick<ComponentProps<"img">, "src" | "alt" | "width" | "height" | "loading" | "fetchPriority"> & { className?: string; fit?: "contain" | "cover"; fallback?: string; animateSelection?: boolean; onError?: () => void };
 
 /** The caller supplies the established frame dimensions; reserve them throughout loading and failure. */
-export function CommerceImage({ src, alt, width, height, loading, fetchPriority, className = "", fit = "contain", fallback = "Product image unavailable", onError }: Props) {
+export function CommerceImage({ src, alt, width, height, loading, fetchPriority, className = "", fit = "contain", fallback = "Product image unavailable", animateSelection = false, onError }: Props) {
   const [state, setState] = useState<"loading" | "loaded" | "error">("loading");
-  return <span className={`commerce-media ${className}`} data-state={state} data-fit={fit}>
+  return <span className={`commerce-media ${className}`} data-state={state} data-fit={fit} data-motion={animateSelection ? "selection" : undefined}>
     {state === "error" ? <span className="commerce-media-fallback">{fallback}</span> : <>
       <span className="commerce-media-placeholder" aria-hidden="true"/>
       {/* Catalog and editorial media are validated same-origin bytes. */}

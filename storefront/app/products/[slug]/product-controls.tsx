@@ -52,7 +52,7 @@ export function ProductGallery({ name, media }: { name: string; media: ProductMe
     <section className={styles.galleryContent} aria-label={`Images of ${name}`}>
       <div className={styles.mainImage}>
         {imageAvailable ? (
-          <CommerceImage key={active.url} className="commerce-media-fill" src={active.url} alt={active.altText} width={900} height={900} fetchPriority={selectedIndex === 0 ? "high" : undefined} onError={()=>markUnavailable(active.url)}/>
+          <CommerceImage key={active.url} className="commerce-media-fill" src={active.url} alt={active.altText} width={900} height={900} fetchPriority={selectedIndex === 0 ? "high" : undefined} animateSelection={selectedIndex !== 0} onError={()=>markUnavailable(active.url)}/>
         ) : (
           <div className={styles.mediaFallback}><p>Product image unavailable</p>{active && <Button variant="secondary" onClick={() => { setUnavailable(current => current.filter(url => url !== active.url)); setThumbnailUnavailable(current => current.filter(url => url !== active.url)); }}>Retry image</Button>}</div>
         )}

@@ -1,19 +1,27 @@
 .product-card {
   min-inline-size: 0;
+  block-size: 100%;
 }
 
 .product-card-link {
   display: grid;
+  grid-template-rows: auto 1fr auto auto;
   gap: var(--space-1);
+  block-size: 100%;
+  padding-block-end: var(--space-3);
+  background: var(--surface-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-low);
 }
 
 .product-card-image {
   display: grid;
   overflow: hidden;
   place-items: center;
-  aspect-ratio: 1;
-  background: var(--cream);
-  border: 1px solid var(--line);
+  aspect-ratio: var(--media-square);
+  background: var(--surface-canvas);
+  border-radius: var(--card-radius) var(--card-radius) 0 0;
 }
 
 .product-card-image img {
@@ -23,21 +31,23 @@
   object-fit: contain;
 }
 
-.product-card-title {
-  margin-block-start: var(--space-2);
-  font: 500 1.35rem/1.2 var(--font-display);
-  overflow-wrap: anywhere;
+.product-card-title,
+.product-card-price,
+.product-card-availability {
+  margin-inline: var(--space-3);
 }
 
-.product-card-link:hover .product-card-title {
-  text-decoration: underline;
-  text-underline-offset: var(--space-1);
+.product-card-title {
+  margin-block-start: var(--space-2);
+  font: 500 clamp(1.125rem, 1.6vw, 1.35rem)/1.2 var(--font-display);
+  overflow-wrap: anywhere;
 }
 
 .product-card-price,
 .product-card-availability {
-  margin: 0;
+  margin-block: 0;
   font-size: var(--text-small);
+  overflow-wrap: anywhere;
 }
 
 .product-card-price {
@@ -45,13 +55,19 @@
   font-weight: 600;
 }
 
-.product-card-link:focus-visible { outline-offset: var(--space-1); }
-.product-card-link:focus-visible .product-card-title { text-decoration: underline; text-underline-offset: var(--space-1); }
+.product-card-link:focus-visible {
+  outline-offset: var(--space-1);
+  border-color: var(--focus-ring);
+}
+.product-card-link:focus-visible .product-card-title {
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
 .product-card-link:active .product-card-title { color: var(--action-hover); }
 @media (hover: hover) and (pointer: fine) {
-  .product-card-link:hover .product-card-image { border-color: var(--action-primary); }
-}
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .product-card-link .product-card-image img { transition: transform var(--motion-media) var(--ease-standard); }
-  .product-card-link:hover .product-card-image img { transform: scale(1.025); }
+  .product-card-link:hover { border-color: var(--action-primary); }
+  .product-card-link:hover .product-card-title {
+    text-decoration: underline;
+    text-underline-offset: var(--space-1);
+  }
 }
