@@ -51,6 +51,7 @@
   margin: 0;
   font: 500 var(--text-hero)/1 var(--font-display);
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .collection-heading p {
